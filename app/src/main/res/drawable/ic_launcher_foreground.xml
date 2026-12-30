@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Concept A: Sky Window P (zero sparkles), centered inside safe zone -->
+    <group
+        android:scaleX="0.4"
+        android:scaleY="0.4"
+        android:translateX="10.8"
+        android:translateY="11.6">
+        <!-- Bold white sculptural P -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M58,46 H112 C139,46 158,64 158,90 C158,116 139,134 112,134 H88 V152 C88,160 82,166 74,166 H72 C64,166 58,160 58,152 V46 Z" />
+
+        <!-- Sky window counter inside bowl of P -->
+        <path android:pathData="M111,64 A26,26 0 1,0 111,116 A26,26 0 1,0 111,64 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="85"
+                    android:startY="64"
+                    android:endX="137"
+                    android:endY="116">
+                    <item android:offset="0" android:color="#FF1464DC" />
+                    <item android:offset="0.55" android:color="#FF2D8EFF" />
+                    <item android:offset="1" android:color="#FF6AC2FF" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Clipped peeking golden sun & soft cloud puffs inside counter -->
+        <group>
+            <clip-path android:pathData="M111,64 A26,26 0 1,0 111,116 A26,26 0 1,0 111,64 Z" />
+            <path android:pathData="M111,82 A18,18 0 1,0 111,118 A18,18 0 1,0 111,82 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="111"
+                        android:startY="82"
+                        android:endX="111"
+                        android:endY="118">
+                        <item android:offset="0" android:color="#FFFFE484" />
+                        <item android:offset="1" android:color="#FFFFAA2B" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <path
+                android:fillColor="#E6FFFFFF"
+                android:pathData="M78,116 a18,9 0 1,0 36,0 a18,9 0 1,0 -36,0" />
+            <path
+                android:fillColor="#D9FFFFFF"
+                android:pathData="M106,118 a16,8 0 1,0 32,0 a16,8 0 1,0 -32,0" />
+        </group>
+    </group>
+</vector>

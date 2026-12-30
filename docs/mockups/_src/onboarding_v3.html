@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Peekly — Onboarding v3 (Clear Sky)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1680px; height: 860px;
+    background: #DCE8F7;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .stage {
+    width: 1680px; height: 860px;
+    display: flex; align-items: center; justify-content: center; gap: 38px;
+    background: linear-gradient(150deg, #E8F2FF 0%, #D9E9FC 55%, #E7F0FA 100%);
+  }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .caption {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em;
+    text-transform: uppercase; color: #2B4568;
+  }
+  .phone {
+    width: 356px; height: 740px;
+    border-radius: 46px;
+    background: #141A24;
+    padding: 8px;
+    box-shadow: 0 32px 68px rgba(15,48,104,0.20), 0 8px 20px rgba(15,48,104,0.10), inset 0 0 0 1px rgba(255,255,255,0.16);
+  }
+  .screen {
+    width: 100%; height: 100%;
+    border-radius: 38px;
+    overflow: hidden;
+    position: relative;
+    display: flex; flex-direction: column;
+  }
+  .sky-splash {
+    background: linear-gradient(180deg, #1368E0 0%, #3E96FF 44%, #8EC6FF 76%, #DCEEFF 100%);
+  }
+  .sky-step1 {
+    background: linear-gradient(180deg, #1B6FE3 0%, #4499FF 48%, #90C8FF 84%, #C5E2FF 100%);
+  }
+  .sky-step2 {
+    background: linear-gradient(180deg, #1769D8 0%, #2F8EE0 52%, #6FBCE8 84%, #BCE2F2 100%);
+  }
+  .sky-step3 {
+    background: linear-gradient(180deg, #1E6EE2 0%, #4EA1FF 42%, #9DD0FF 70%, #E7F3FF 100%);
+  }
+
+  .status-bar {
+    height: 36px; padding: 11px 24px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-weight: 600; color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+    position: relative; z-index: 10; flex-shrink: 0;
+  }
+  .camera-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #0D1219;
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  }
+  .status-icons { display: flex; align-items: center; gap: 5px; }
+  .clouds-bg { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .top-row {
+    height: 44px; padding: 4px 20px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; z-index: 10;
+  }
+  .mini-brand { display: flex; align-items: center; gap: 7px; color: #FFFFFF; font-size: 14.5px; font-weight: 700; }
+  .skip-pill {
+    font-size: 12.5px; font-weight: 600; color: #FFFFFF;
+    background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
+    padding: 5px 12px; border-radius: 999px;
+  }
+
+  /* Editorial mixed sans + italic serif typography */
+  .ed-title {
+    font-size: 31px; line-height: 35px; font-weight: 700;
+    color: #FFFFFF; letter-spacing: -0.028em; text-align: center;
+  }
+  .ed-italic {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-weight: 400; letter-spacing: -0.01em;
+  }
+  .ed-sub {
+    font-size: 13.5px; line-height: 19px; font-weight: 500;
+    color: rgba(255,255,255,0.92); text-align: center; max-width: 268px; margin-top: 9px;
+  }
+
+  /* Phone 1: Atmospheric Launch Splash */
+  .splash-center {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding-bottom: 58px; position: relative; z-index: 5;
+  }
+  .splash-logo {
+    margin-bottom: 14px;
+    filter: drop-shadow(0 12px 26px rgba(10,55,130,0.22));
+  }
+  .splash-word {
+    font-size: 46px; font-weight: 800; letter-spacing: -0.035em; color: #FFFFFF;
+    text-shadow: 0 6px 24px rgba(10,60,140,0.18);
+  }
+  .splash-tag {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-size: 18px; color: rgba(255,255,255,0.95);
+    margin-top: 6px;
+  }
+  .tap-hint {
+    position: absolute; bottom: 38px; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    font-size: 13px; font-weight: 600; color: #0F356B;
+  }
+
+  /* Phone 2: Floating layered HIG week preview */
+  .floating-scene {
+    flex: 1; position: relative; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 20px;
+  }
+  .card-stack {
+    position: relative; width: 100%; height: 294px; margin-bottom: 24px;
+  }
+  .f-card {
+    background: rgba(255,255,255,0.97);
+    border-radius: 20px;
+    box-shadow: 0 18px 36px rgba(12,56,128,0.20), 0 2px 6px rgba(12,56,128,0.08);
+    position: absolute;
+  }
+  .f-week-strip {
+    top: 8px; left: 10px; right: 10px; padding: 11px 12px;
+    transform: rotate(-2.2deg);
+    display: flex; justify-content: space-between;
+  }
+  .fw-col { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 32px; font-variant-numeric: tabular-nums; }
+  .fw-d { font-size: 11px; font-weight: 600; color: #525257; }
+  .fw-n { font-size: 12px; font-weight: 700; color: #111; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .fw-n.active { background: #0062CC; color: #FFFFFF; }
+  .f-main-card {
+    top: 86px; left: 0; right: 0; padding: 14px;
+    transform: rotate(1.1deg);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .mini-tb {
+    border-radius: 13px; padding: 10px 13px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .mtb-t { font-size: 13.5px; font-weight: 700; }
+  .mtb-time { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mtb-ring { width: 18px; height: 18px; border-radius: 50%; border: 1.8px solid; }
+  .f-badge {
+    position: absolute; bottom: -2px; right: 2px; z-index: 6;
+    padding: 8px 13px; border-radius: 999px;
+    background: #FFFFFF; color: #0B4EA8;
+    font-size: 12px; font-weight: 700;
+    box-shadow: 0 10px 24px rgba(12,56,128,0.22);
+    transform: rotate(-3deg);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* Phone 3: Interactive capture card */
+  .cap-scene {
+    width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 30px;
+  }
+  .cap-card {
+    width: 100%; background: rgba(255,255,255,0.97); border-radius: 20px; padding: 15px;
+    box-shadow: 0 18px 36px rgba(12,64,96,0.18);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .cap-head { display: flex; justify-content: space-between; align-items: center; }
+  .cap-title { font-size: 18px; font-weight: 700; color: #111; letter-spacing: -0.02em; }
+  .cap-count { font-size: 12px; font-weight: 700; color: #0E5A78; background: #E3F4FA; padding: 3px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .cap-slot {
+    background: #FFF2DE; border-radius: 13px; padding: 11px 13px;
+    display: flex; align-items: center; gap: 9px;
+    font-size: 14px; font-weight: 600; color: #542D00;
+  }
+  .cap-chips { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
+  .cap-chip {
+    background: rgba(255,255,255,0.95); border-radius: 999px;
+    padding: 8px 13px; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: #1C1C1E;
+    box-shadow: 0 8px 18px rgba(12,64,96,0.14);
+  }
+  .cap-chip.done { background: rgba(255,255,255,0.68); color: #364A5E; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Footer */
+  .sky-footer {
+    padding: 12px 22px 26px; position: relative; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; gap: 15px;
+  }
+  .dots { display: flex; gap: 7px; align-items: center; }
+  .d { height: 6.5px; width: 6.5px; border-radius: 99px; background: rgba(255,255,255,0.45); }
+  .d.active { width: 22px; background: #FFFFFF; }
+  .white-cta {
+    width: 100%; height: 50px; border-radius: 999px;
+    background: #FFFFFF; color: #0B4EA8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700;
+    box-shadow: 0 12px 26px rgba(10,55,130,0.22);
+  }
+  .home-ind {
+    width: 104px; height: 4px; border-radius: 99px;
+    background: rgba(15,53,107,0.28);
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  }
+
+  /* Phone 4: Sky header + crisp white bottom setup sheet */
+  .setup-top {
+    flex: 1; position: relative; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 22px 22px;
+  }
+  .setup-sheet {
+    background: #FFFFFF;
+    border-radius: 28px 28px 0 0;
+    padding: 20px 22px 28px;
+    position: relative; z-index: 10;
+    display: flex; flex-direction: column; gap: 13px;
+    box-shadow: 0 -10px 30px rgba(12,56,128,0.16);
+  }
+  .field-lbl { font-size: 11.5px; font-weight: 700; color: #525257; margin-bottom: -7px; }
+  .field {
+    border: 1px solid #DCDCE2; border-radius: 14px;
+    padding: 12px 14px; font-size: 14.5px; font-weight: 500; color: #000;
+    background: #F9F9FC;
+  }
+  .field.focused { border: 1.5px solid #0062CC; background: #FFFFFF; }
+  .cat-row { display: flex; gap: 7px; }
+  .cat-pill {
+    border-radius: 999px; padding: 7px 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600;
+    background: #F2F2F7; color: #3A3A3F;
+  }
+  .cat-pill.active { background: #ECECFA; color: #1F1D57; }
+  .blue-cta {
+    width: 100%; height: 50px; border-radius: 999px;
+    background: #0062CC; color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; margin-top: 4px;
+    box-shadow: 0 10px 22px rgba(0,98,204,0.28);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- PHONE 1: LAUNCH SPLASH -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen sky-splash">
+        <svg class="clouds-bg" viewBox="0 0 340 724" preserveAspectRatio="none">
+          <!-- Soft drifting clouds -->
+          <g fill="rgba(255,255,255,0.24)">
+            <ellipse cx="40" cy="185" rx="68" ry="26"/>
+            <ellipse cx="75" cy="168" rx="40" ry="26"/>
+            <ellipse cx="310" cy="260" rx="72" ry="24"/>
+            <ellipse cx="285" cy="242" rx="38" ry="24"/>
+            <ellipse cx="22" cy="435" rx="64" ry="26"/>
+          </g>
+          <!-- Layered bottom cloud bank -->
+          <path d="M-20 620 Q30 578 88 606 Q155 562 222 598 Q285 570 365 616 L365 740 L-20 740 Z" fill="rgba(255,255,255,0.55)"/>
+          <path d="M-20 648 Q45 612 115 636 Q188 602 260 634 Q315 616 365 646 L365 740 L-20 740 Z" fill="rgba(255,255,255,0.92)"/>
+        </svg>
+
+        <div class="status-bar">
+          <span>22:48</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="14" height="10" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="19" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="splash-center">
+          <svg class="splash-logo" width="84" height="84" viewBox="0 0 200 200">
+            <defs>
+              <linearGradient id="bgA1" x1="0" y1="0" x2="0.85" y2="1">
+                <stop offset="0%" stop-color="#1464DC"/>
+                <stop offset="55%" stop-color="#2D8EFF"/>
+                <stop offset="100%" stop-color="#6AC2FF"/>
+              </linearGradient>
+              <linearGradient id="sunA1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFE484"/>
+                <stop offset="100%" stop-color="#FFAA2B"/>
+              </linearGradient>
+              <clipPath id="clipA1"><circle cx="111" cy="90" r="26"/></clipPath>
+            </defs>
+            <rect width="200" height="200" rx="46" fill="url(#bgA1)" stroke="rgba(255,255,255,0.45)" stroke-width="5"/>
+            <ellipse cx="74" cy="24" rx="88" ry="42" fill="rgba(255,255,255,0.12)"/>
+            <path d="M58 46 H112 C139 46 158 64 158 90 C158 116 139 134 112 134 H88 V152 C88 160 82 166 74 166 H72 C64 166 58 160 58 152 V46 Z" fill="#FFFFFF"/>
+            <circle cx="111" cy="90" r="26" fill="url(#bgA1)"/>
+            <g clip-path="url(#clipA1)">
+              <circle cx="111" cy="100" r="18" fill="url(#sunA1)"/>
+              <ellipse cx="96" cy="116" rx="18" ry="9" fill="#FFFFFF" opacity="0.9"/>
+              <ellipse cx="122" cy="118" rx="16" ry="8" fill="#FFFFFF" opacity="0.85"/>
+            </g>
+          </svg>
+          <div class="splash-word">Peekly</div>
+          <div class="splash-tag">Your week, in clear sight.</div>
+        </div>
+
+        <div class="tap-hint">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" transform="rotate(90 12 12)"/></svg>
+          Tap anywhere to continue
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+    <div class="caption">Splash · Clear Sky</div>
+  </div>
+
+  <!-- PHONE 2: STEP 1 FLOATING PREVIEW -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen sky-step1">
+        <svg class="clouds-bg" viewBox="0 0 340 724" preserveAspectRatio="none">
+          <g fill="rgba(255,255,255,0.18)">
+            <ellipse cx="290" cy="128" rx="74" ry="26"/>
+            <ellipse cx="30" cy="360" rx="68" ry="24"/>
+            <ellipse cx="320" cy="520" rx="80" ry="30"/>
+          </g>
+        </svg>
+
+        <div class="status-bar">
+          <span>22:48</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="14" height="10" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="19" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="top-row">
+          <div class="mini-brand">Peekly</div>
+          <span class="skip-pill">Skip</span>
+        </div>
+
+        <div class="floating-scene">
+          <div class="card-stack">
+            <div class="f-card f-week-strip">
+              <div class="fw-col"><span class="fw-d">M</span><span class="fw-n">21</span></div>
+              <div class="fw-col"><span class="fw-d">T</span><span class="fw-n">22</span></div>
+              <div class="fw-col"><span class="fw-d">W</span><span class="fw-n">23</span></div>
+              <div class="fw-col"><span class="fw-d">T</span><span class="fw-n">24</span></div>
+              <div class="fw-col"><span class="fw-d">F</span><span class="fw-n">25</span></div>
+              <div class="fw-col"><span class="fw-d" style="color:#0062CC;">S</span><span class="fw-n active">26</span></div>
+              <div class="fw-col"><span class="fw-d">S</span><span class="fw-n">27</span></div>
+            </div>
+
+            <div class="f-card f-main-card">
+              <div class="mini-tb" style="background:#ECECFA;">
+                <div>
+                  <div class="mtb-time" style="color:#3D3A94;">09:00</div>
+                  <div class="mtb-t" style="color:#1F1D57;">CS 201 Lecture</div>
+                </div>
+                <div class="mtb-ring" style="border-color:rgba(61,58,148,0.36);"></div>
+              </div>
+              <div class="mini-tb" style="background:#E4F3F6;">
+                <div>
+                  <div class="mtb-time" style="color:#1A5C6B;">14:00</div>
+                  <div class="mtb-t" style="color:#0C3640;">Org Sync</div>
+                </div>
+                <div class="mtb-ring" style="border-color:rgba(26,92,107,0.36);"></div>
+              </div>
+              <div class="mini-tb" style="background:#E5F6EB;">
+                <div>
+                  <div class="mtb-time" style="color:#1C6131;">17:30</div>
+                  <div class="mtb-t" style="color:#0F3B1D;">Evening Run</div>
+                </div>
+                <div class="mtb-ring" style="border-color:rgba(28,97,49,0.36);"></div>
+              </div>
+            </div>
+
+            <div class="f-badge">
+              <span class="dot" style="background:#34C759;"></span>
+              All synced
+            </div>
+          </div>
+
+          <div class="ed-title">See your week,<br><span class="ed-italic">effortlessly.</span></div>
+          <div class="ed-sub">One calm canvas for classes, orgs, habits, and open hours.</div>
+        </div>
+
+        <div class="sky-footer">
+          <div class="dots"><div class="d active"></div><div class="d"></div><div class="d"></div></div>
+          <div class="white-cta">Continue</div>
+          <div class="home-ind" style="background:rgba(255,255,255,0.45);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Step 1 · Visual Flow</div>
+  </div>
+
+  <!-- PHONE 3: STEP 2 INTERACTIVE CAPTURE -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen sky-step2">
+        <svg class="clouds-bg" viewBox="0 0 340 724" preserveAspectRatio="none">
+          <g fill="rgba(255,255,255,0.2)">
+            <ellipse cx="60" cy="148" rx="68" ry="24"/>
+            <ellipse cx="305" cy="306" rx="64" ry="22"/>
+            <ellipse cx="290" cy="548" rx="74" ry="24"/>
+          </g>
+        </svg>
+
+        <div class="status-bar">
+          <span>22:48</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="14" height="10" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="19" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="top-row">
+          <div class="mini-brand">Peekly</div>
+          <span class="skip-pill">Skip</span>
+        </div>
+
+        <div class="floating-scene">
+          <div class="cap-scene">
+            <div class="cap-card">
+              <div class="cap-head">
+                <span class="cap-title">Today</span>
+                <span class="cap-count">1 slotted</span>
+              </div>
+              <div class="cap-slot">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A4400" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Buy groceries
+              </div>
+            </div>
+
+            <div class="cap-chips">
+              <div class="cap-chip done"><span class="dot" style="background:#FF9500;"></span>Buy groceries</div>
+              <div class="cap-chip"><span class="dot" style="background:#30B0C7;"></span>Draft slides +</div>
+              <div class="cap-chip"><span class="dot" style="background:#5856D6;"></span>Review notes +</div>
+            </div>
+          </div>
+
+          <div class="ed-title">Drop thoughts,<br><span class="ed-italic">breathe easy.</span></div>
+          <div class="ed-sub">Park ideas by voice or tap. Drag them onto your week whenever you’re ready.</div>
+        </div>
+
+          <div class="sky-footer">
+          <div class="dots"><div class="d"></div><div class="d active"></div><div class="d"></div></div>
+          <div class="white-cta">Next</div>
+          <div class="home-ind" style="background:rgba(255,255,255,0.45);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Step 2 · Interactive Capture</div>
+  </div>
+
+  <!-- PHONE 4: STEP 3 PERSONALIZE & FIRST TASK -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen sky-step3">
+        <svg class="clouds-bg" viewBox="0 0 340 724" preserveAspectRatio="none">
+          <g fill="rgba(255,255,255,0.24)">
+            <ellipse cx="48" cy="140" rx="64" ry="22"/>
+            <ellipse cx="300" cy="210" rx="70" ry="24"/>
+          </g>
+        </svg>
+
+        <div class="status-bar">
+          <span>22:48</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="14" height="10" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="19" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="setup-top">
+          <svg width="70" height="70" viewBox="0 0 200 200" style="margin-bottom:14px;filter:drop-shadow(0 10px 20px rgba(10,55,130,0.22));">
+            <defs>
+              <linearGradient id="bgA2" x1="0" y1="0" x2="0.85" y2="1">
+                <stop offset="0%" stop-color="#1464DC"/>
+                <stop offset="55%" stop-color="#2D8EFF"/>
+                <stop offset="100%" stop-color="#6AC2FF"/>
+              </linearGradient>
+              <linearGradient id="sunA2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFE484"/>
+                <stop offset="100%" stop-color="#FFAA2B"/>
+              </linearGradient>
+              <clipPath id="clipA2"><circle cx="111" cy="90" r="26"/></clipPath>
+            </defs>
+            <rect width="200" height="200" rx="46" fill="url(#bgA2)" stroke="rgba(255,255,255,0.45)" stroke-width="5"/>
+            <ellipse cx="74" cy="24" rx="88" ry="42" fill="rgba(255,255,255,0.12)"/>
+            <path d="M58 46 H112 C139 46 158 64 158 90 C158 116 139 134 112 134 H88 V152 C88 160 82 166 74 166 H72 C64 166 58 160 58 152 V46 Z" fill="#FFFFFF"/>
+            <circle cx="111" cy="90" r="26" fill="url(#bgA2)"/>
+            <g clip-path="url(#clipA2)">
+              <circle cx="111" cy="100" r="18" fill="url(#sunA2)"/>
+              <ellipse cx="96" cy="116" rx="18" ry="9" fill="#FFFFFF" opacity="0.9"/>
+              <ellipse cx="122" cy="118" rx="16" ry="8" fill="#FFFFFF" opacity="0.85"/>
+            </g>
+          </svg>
+          <div class="ed-title">Your quiet<br><span class="ed-italic">head start.</span></div>
+          <div class="ed-sub">Personalize your greeting and drop one task if you like.</div>
+        </div>
+
+        <div class="setup-sheet">
+          <div class="field-lbl">First name (optional)</div>
+          <div class="field">John</div>
+
+          <div class="field-lbl">First task (optional)</div>
+          <div class="field focused">Finish Lab 4 writeup</div>
+
+          <div class="cat-row">
+            <div class="cat-pill active"><span class="dot" style="background:#5856D6;"></span>Academics</div>
+            <div class="cat-pill"><span class="dot" style="background:#30B0C7;"></span>Orgs</div>
+            <div class="cat-pill"><span class="dot" style="background:#34C759;"></span>Personal</div>
+          </div>
+
+          <div class="blue-cta">Let’s go</div>
+          <div class="home-ind" style="background:rgba(0,0,0,0.18);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Step 3 · Personalize &amp; Start</div>
+  </div>
+</div>
+</body>
+</html>

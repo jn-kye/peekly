@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Peekly — Widget & Dark Mode (Calm v2)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px; height: 900px;
+    background: #E5E5EA;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .stage {
+    width: 1280px; height: 900px;
+    display: flex; align-items: center; justify-content: center; gap: 68px;
+    background: radial-gradient(circle at 20% 20%, #F2F2F7 0%, #DFDFE6 100%);
+  }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .caption {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #48484D;
+  }
+  .phone {
+    width: 394px; height: 816px;
+    border-radius: 48px;
+    background: #1C1C1E;
+    padding: 8px;
+    box-shadow: 0 32px 68px rgba(0,0,0,0.18), 0 8px 20px rgba(0,0,0,0.1), inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+  .screen {
+    width: 100%; height: 100%;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    display: flex; flex-direction: column;
+  }
+  .camera-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #111113;
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  }
+
+  /* LEFT: HOME SCREEN WITH DISTILLED WIDGET */
+  .home-screen {
+    background: linear-gradient(160deg, #DDE6F5 0%, #E7E3F3 45%, #D9E6EE 100%);
+    padding: 0 18px 26px;
+  }
+  .status-bar {
+    height: 38px; padding: 11px 8px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; color: #1C1C1E;
+    font-variant-numeric: tabular-nums;
+    position: relative; flex-shrink: 0;
+  }
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .home-clock {
+    text-align: center; padding: 30px 0 26px; color: #1C1C1E;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-time { font-size: 56px; font-weight: 300; letter-spacing: -0.04em; line-height: 1; }
+  .clock-date { font-size: 14px; font-weight: 500; color: #3D414A; margin-top: 6px; }
+  .widget {
+    background: rgba(255,255,255,0.94);
+    backdrop-filter: blur(26px);
+    border-radius: 26px;
+    padding: 16px 15px 15px;
+    box-shadow: 0 14px 36px rgba(32,42,74,0.12), inset 0 0 0 0.5px rgba(255,255,255,0.9);
+  }
+  .w-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; padding: 0 3px;
+  }
+  .w-brand { display: flex; align-items: center; gap: 8px; }
+  .w-logo {
+    width: 21px; height: 21px; border-radius: 6px;
+    background: #0062CC; color: #fff;
+    font-size: 11.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .w-title { font-size: 14.5px; font-weight: 700; color: #000; letter-spacing: -0.015em; }
+  .w-actions { display: flex; gap: 6px; }
+  .w-icon-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #F2F2F7; color: #0052AD;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .strip-7 {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+    padding-bottom: 13px;
+    border-bottom: 0.5px solid #E5E5EA;
+  }
+  .day-col {
+    border-radius: 12px; padding: 6px 3px 7px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-col.selected { background: rgba(0,122,255,0.12); }
+  .dc-lbl { font-size: 11px; font-weight: 600; color: #5C5C62; }
+  .dc-num { font-size: 12.5px; font-weight: 700; color: #1C1C1E; }
+  .day-col.selected .dc-lbl, .day-col.selected .dc-num { color: #0052AD; }
+  .mini-bars {
+    width: 100%; height: 42px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+    padding: 2px 3px 0;
+  }
+  .mbar { width: 100%; border-radius: 3px; }
+  .w-agenda {
+    padding-top: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .w-day-title {
+    font-size: 13px; font-weight: 700; color: #1C1C1E; padding: 0 3px 2px;
+  }
+  .w-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 11px; border-radius: 12px;
+    background: #F6F6FA;
+  }
+  .w-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .w-row-title { flex: 1; font-size: 13.5px; font-weight: 600; color: #000; }
+  .w-row-time { font-size: 12px; font-weight: 500; color: #525257; font-variant-numeric: tabular-nums; }
+  .w-check {
+    width: 19px; height: 19px; border-radius: 50%;
+    border: 1.6px solid rgba(0,0,0,0.22); flex-shrink: 0;
+  }
+  .app-grid {
+    margin-top: auto; margin-bottom: 22px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 0 6px;
+  }
+  .app-icon {
+    width: 52px; height: 52px; border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+  .dock {
+    height: 70px; border-radius: 26px;
+    background: rgba(255,255,255,0.48); backdrop-filter: blur(20px);
+    display: flex; align-items: center; justify-content: space-around; padding: 0 12px;
+  }
+  .dock-icon { width: 46px; height: 46px; border-radius: 13px; }
+  .home-indicator {
+    width: 112px; height: 4px; border-radius: 99px;
+    background: rgba(0,0,0,0.2);
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  }
+
+  /* RIGHT: CALM DARK MODE TODAY */
+  .dark-screen { background: #000000; color: #FFFFFF; }
+  .dark-screen .status-bar { color: #FFFFFF; padding: 11px 26px 0; }
+  .dark-content {
+    flex: 1; padding: 18px 20px 132px;
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  .dark-header { padding: 4px 2px 0; }
+  .dark-title { font-size: 34px; line-height: 38px; font-weight: 700; letter-spacing: -0.028em; }
+  .dark-sub { font-size: 15px; font-weight: 500; color: #AEAEB2; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .dark-carry {
+    background: #1C1C1E; border-radius: 16px;
+    padding: 13px 14px 13px 15px;
+    display: flex; align-items: center; gap: 11px;
+    border: 0.5px solid #2C2C2E;
+  }
+  .dark-carry-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(255,159,10,0.2); color: #FFB340;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .dark-carry-title {
+    flex: 1; font-size: 15px; font-weight: 600; color: #FFFFFF;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dark-cta {
+    font-size: 12.5px; font-weight: 600; color: #7CC2FF;
+    background: rgba(10,132,255,0.24); padding: 6px 11px; border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Hue-matched dark tinted blocks directly on #000000 — NO outer card, NO left bar */
+  .d-blocks { display: flex; flex-direction: column; gap: 12px; }
+  .d-block {
+    border-radius: 18px; padding: 16px 17px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .db-indigo { background: #1E1D3B; }
+  .db-indigo .db-time { color: #B8B6FF; }
+  .db-indigo .db-title { color: #EDECFF; }
+  .db-indigo .db-check { border-color: rgba(184,182,255,0.42); }
+
+  .db-teal { background: #132B30; }
+  .db-teal .db-time { color: #8FDCEB; }
+  .db-teal .db-title { color: #E2F8FC; }
+  .db-teal .db-check { border-color: rgba(143,220,235,0.42); }
+
+  .db-green { background: #132C1B; }
+  .db-green .db-time { color: #8BE3A6; }
+  .db-green .db-title { color: #E4FDE9; }
+  .db-green .db-check { border-color: rgba(139,227,166,0.42); }
+
+  .db-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .db-time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .db-title { font-size: 16.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .db-check { width: 23px; height: 23px; border-radius: 50%; border: 1.8px solid rgba(255,255,255,0.3); flex-shrink: 0; }
+
+  .dark-card {
+    background: #1C1C1E; border-radius: 16px;
+    border: 0.5px solid #2C2C2E; overflow: hidden;
+  }
+  .d-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 15px 16px;
+  }
+  .d-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .d-row-title { flex: 1; font-size: 15.5px; font-weight: 500; color: #FFFFFF; }
+  .d-row-meta { font-size: 14px; font-weight: 500; color: #AEAEB2; font-variant-numeric: tabular-nums; display:flex; align-items:center; gap:5px; }
+  .d-row-check { width: 21px; height: 21px; border-radius: 50%; border: 1.7px solid rgba(255,255,255,0.3); flex-shrink: 0; }
+
+  .dark-fab {
+    position: absolute; right: 20px; bottom: 84px;
+    height: 46px; padding: 0 8px; border-radius: 999px;
+    background: rgba(44,44,46,0.92); backdrop-filter: blur(20px);
+    border: 0.5px solid rgba(255,255,255,0.12);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .dark-fab-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #64B5FF;
+  }
+  .dark-fab-btn.primary { background: rgba(10,132,255,0.24); }
+  .dark-tab-bar {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: 70px; padding: 8px 10px 14px;
+    background: rgba(28,28,30,0.88); backdrop-filter: blur(24px);
+    border-top: 0.5px solid #2C2C2E;
+    display: flex; align-items: flex-start; justify-content: space-around;
+  }
+  .dtab {
+    width: 72px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 500; color: #AEAEB2;
+  }
+  .dtab.active { color: #64B5FF; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- LEFT PHONE: WIDGET -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen home-screen">
+        <div class="status-bar">
+          <span>21:42</span>
+          <div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="home-clock">
+          <div class="clock-time">21:42</div>
+          <div class="clock-date">Sat, Dec 26</div>
+        </div>
+
+        <div class="widget">
+          <div class="w-head">
+            <div class="w-brand">
+              <div class="w-logo">P</div>
+              <div class="w-title">Peekly</div>
+            </div>
+            <div class="w-actions">
+              <div class="w-icon-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </div>
+              <div class="w-icon-btn">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="strip-7">
+            <div class="day-col">
+              <span class="dc-lbl">S</span><span class="dc-num">26</span>
+              <div class="mini-bars">
+                <div class="mbar" style="height:10px;background:#5856D6;"></div>
+                <div class="mbar" style="height:7px;background:#30B0C7;"></div>
+              </div>
+            </div>
+            <div class="day-col">
+              <span class="dc-lbl">S</span><span class="dc-num">27</span>
+              <div class="mini-bars">
+                <div class="mbar" style="height:9px;background:#5856D6;"></div>
+                <div class="mbar" style="height:9px;background:#FF9500;"></div>
+              </div>
+            </div>
+            <div class="day-col">
+              <span class="dc-lbl">M</span><span class="dc-num">28</span>
+              <div class="mini-bars">
+                <div class="mbar" style="height:14px;background:#30B0C7;"></div>
+                <div class="mbar" style="height:6px;background:#FF2D55;"></div>
+              </div>
+            </div>
+            <div class="day-col selected">
+              <span class="dc-lbl">T</span><span class="dc-num">29</span>
+              <div class="mini-bars">
+                <div class="mbar" style="height:12px;background:#5856D6;"></div>
+                <div class="mbar" style="height:8px;background:#30B0C7;"></div>
+                <div class="mbar" style="height:6px;background:#34C759;"></div>
+              </div>
+            </div>
+            <div class="day-col">
+              <span class="dc-lbl">W</span><span class="dc-num">30</span>
+              <div class="mini-bars">
+                <div class="mbar" style="height:11px;background:#5856D6;"></div>
+                <div class="mbar" style="height:8px;background:#34C759;"></div>
+              </div>
+            </div>
+            <div class="day-col">
+              <span class="dc-lbl">T</span><span class="dc-num">31</span>
+              <div class="mini-bars">
+                <div class="mbar" style="height:8px;background:#FF9500;"></div>
+              </div>
+            </div>
+            <div class="day-col">
+              <span class="dc-lbl">F</span><span class="dc-num">1</span>
+              <div class="mini-bars">
+                <div class="mbar" style="height:7px;background:#34C759;"></div>
+                <div class="mbar" style="height:7px;background:#FF2D55;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-agenda">
+            <div class="w-day-title">Tue 29</div>
+            <div class="w-row">
+              <span class="w-dot" style="background:#5856D6;"></span>
+              <span class="w-row-title">Algorithms Study</span>
+              <span class="w-row-time">10:00</span>
+              <div class="w-check"></div>
+            </div>
+            <div class="w-row">
+              <span class="w-dot" style="background:#30B0C7;"></span>
+              <span class="w-row-title">Org Committee</span>
+              <span class="w-row-time">14:00</span>
+              <div class="w-check"></div>
+            </div>
+            <div class="w-row">
+              <span class="w-dot" style="background:#34C759;"></span>
+              <span class="w-row-title">Gym Workout</span>
+              <span class="w-row-time">17:30</span>
+              <div class="w-check"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-grid">
+          <div class="app-icon" style="background:linear-gradient(135deg,#FFFFFF,#EEF1F7);"></div>
+          <div class="app-icon" style="background:linear-gradient(135deg,#FFFFFF,#EDF6F2);"></div>
+          <div class="app-icon" style="background:linear-gradient(135deg,#FFFFFF,#F5EEF4);"></div>
+          <div class="app-icon" style="background:linear-gradient(135deg,#FFFFFF,#F7F2EA);"></div>
+        </div>
+
+        <div class="dock">
+          <div class="dock-icon" style="background:linear-gradient(135deg,#34C759,#28A745);"></div>
+          <div class="dock-icon" style="background:linear-gradient(135deg,#007AFF,#0058CC);"></div>
+          <div class="dock-icon" style="background:linear-gradient(135deg,#FFFFFF,#E9ECF2);"></div>
+          <div class="dock-icon" style="background:linear-gradient(135deg,#5856D6,#4240B8);"></div>
+        </div>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+    <div class="caption">Home-Screen Widget</div>
+  </div>
+
+  <!-- RIGHT PHONE: DARK MODE TODAY -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen dark-screen">
+        <div class="status-bar">
+          <span>21:42</span>
+          <div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="dark-content">
+          <div class="dark-header">
+            <div class="dark-title">Today</div>
+            <div class="dark-sub">Sat, Dec 26</div>
+          </div>
+
+          <div class="dark-carry">
+            <div class="dark-carry-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 1.5"/></svg>
+            </div>
+            <span class="dark-carry-title">Finish Lab 4 Writeup</span>
+            <span class="dark-cta">+ Today</span>
+          </div>
+
+          <div class="d-blocks">
+            <div class="d-block db-indigo">
+              <div class="db-body">
+                <span class="db-time">09:00</span>
+                <span class="db-title">CS 201 Lecture</span>
+              </div>
+              <div class="db-check"></div>
+            </div>
+
+            <div class="d-block db-teal">
+              <div class="db-body">
+                <span class="db-time">14:00</span>
+                <span class="db-title">Org Sync Meeting</span>
+              </div>
+              <div class="db-check"></div>
+            </div>
+
+            <div class="d-block db-green">
+              <div class="db-body">
+                <span class="db-time">17:30</span>
+                <span class="db-title">Evening Run</span>
+              </div>
+              <div class="db-check"></div>
+            </div>
+          </div>
+
+          <div class="dark-card">
+            <div class="d-row">
+              <span class="d-dot" style="background:#FF9F0A;"></span>
+              <span class="d-row-title">Pick up printer ink</span>
+              <div class="d-row-check"></div>
+            </div>
+          </div>
+
+          <div class="dark-card">
+            <div class="d-row" style="padding:14px 16px;">
+              <span class="d-row-title" style="font-weight:600;">Tomorrow</span>
+              <span class="d-row-meta">
+                2
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dark-fab">
+          <div class="dark-fab-btn primary">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </div>
+          <div style="width:0.5px;height:20px;background:#38383A;"></div>
+          <div class="dark-fab-btn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </div>
+        </div>
+
+        <div class="dark-tab-bar">
+          <div class="dtab active">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/><circle cx="12" cy="15" r="2" fill="currentColor" stroke="none"/></svg>
+            <span>Today</span>
+          </div>
+          <div class="dtab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M9 4v17M15 4v17M3 10h18"/></svg>
+            <span>Week</span>
+          </div>
+          <div class="dtab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span>Backlog</span>
+          </div>
+          <div class="dtab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </div>
+          <div class="home-indicator" style="background:rgba(255,255,255,0.28);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Today · Dark Mode</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Peekly — Onboarding Tour</title>
+<style>
+  :root {
+    --canvas: #F2F2F7;
+    --surface: #FFFFFF;
+    --surface-sub: #F6F6FA;
+    --sep: #E5E5EA;
+    --label: #000000;
+    --label2: #525257;
+    --label3: #5C5C62;
+    --blue: #0062CC;
+    --blue-soft: #E3F0FF;
+    --blue-text: #0052AD;
+    --indigo-bg: #ECECFA;
+    --indigo-t: #1F1D57;
+    --indigo-sub: #3D3A94;
+    --indigo-dot: #5856D6;
+    --teal-bg: #E4F3F6;
+    --teal-t: #0C3640;
+    --teal-sub: #1A5C6B;
+    --teal-dot: #30B0C7;
+    --green-bg: #E5F6EB;
+    --green-t: #0F3B1D;
+    --green-sub: #1C6131;
+    --green-dot: #34C759;
+    --amber-bg: #FFF2DE;
+    --amber-t: #542D00;
+    --amber-sub: #7A4400;
+    --orange-dot: #FF9500;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1560px; height: 880px;
+    background: #ECECF1;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .stage {
+    width: 1560px; height: 880px;
+    display: flex; align-items: center; justify-content: center; gap: 52px;
+    background: radial-gradient(circle at 20% 20%, #F5F5FA 0%, #E7E7EE 100%);
+  }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .caption {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #48484D;
+  }
+  .phone {
+    width: 390px; height: 800px;
+    border-radius: 48px;
+    background: #1C1C1E;
+    padding: 8px;
+    box-shadow: 0 32px 68px rgba(0,0,0,0.16), 0 8px 20px rgba(0,0,0,0.08), inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+  .screen {
+    width: 100%; height: 100%;
+    border-radius: 40px;
+    background: var(--canvas);
+    overflow: hidden;
+    position: relative;
+    display: flex; flex-direction: column;
+  }
+  .status-bar {
+    height: 36px; padding: 10px 26px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; color: var(--label);
+    font-variant-numeric: tabular-nums;
+    position: relative; flex-shrink: 0;
+  }
+  .camera-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #111113;
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  }
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .top-bar {
+    height: 54px; padding: 6px 22px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-name { font-size: 17px; font-weight: 600; color: var(--label); letter-spacing: -0.01em; }
+  .skip-btn { font-size: 15px; font-weight: 500; color: var(--label2); }
+
+  .page-body {
+    flex: 1; padding: 0 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .hero-title {
+    font-size: 32px; line-height: 37px; font-weight: 700; letter-spacing: -0.028em;
+    color: var(--label); text-align: center;
+  }
+  .hero-sub {
+    font-size: 15.5px; line-height: 22px; color: var(--label2);
+    text-align: center; margin-top: 12px; max-width: 300px;
+  }
+
+  /* Slide 1 preview blocks */
+  .blocks { width: 100%; display: flex; flex-direction: column; gap: 11px; margin-bottom: 36px; }
+  .block {
+    border-radius: 18px; padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .b-time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; display: block; }
+  .b-title { font-size: 16.5px; font-weight: 600; letter-spacing: -0.01em; display: block; margin-top: 2px; }
+  .b-check { width: 22px; height: 22px; border-radius: 50%; border: 1.8px solid; flex-shrink: 0; }
+
+  /* Slide 2 interactive card */
+  .mini-card {
+    width: 100%; background: var(--surface); border-radius: 16px;
+    padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .mini-card-head {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .mini-card-title { font-size: 19px; font-weight: 700; color: var(--label); letter-spacing: -0.02em; }
+  .mini-card-count { font-size: 13px; font-weight: 600; color: var(--label2); font-variant-numeric: tabular-nums; }
+  .slotted-row {
+    background: var(--amber-bg); border-radius: 12px;
+    padding: 11px 14px; display: flex; align-items: center; gap: 10px;
+    font-size: 15px; font-weight: 600; color: var(--amber-t);
+  }
+  .chip-row {
+    width: 100%; display: flex; gap: 8px; overflow: hidden;
+    margin: 14px 0 34px;
+  }
+  .sample-chip {
+    background: var(--surface); border: 0.5px solid var(--sep);
+    border-radius: 999px; padding: 9px 13px;
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12.5px; font-weight: 600; color: var(--label); white-space: nowrap;
+  }
+  .sample-chip.added { opacity: 0.52; border-color: rgba(0,98,204,0.45); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Slide 3 input & category chips */
+  .input-box {
+    width: 100%; background: var(--surface); border: 1.5px solid var(--blue);
+    border-radius: 16px; padding: 15px 16px;
+    font-size: 15.5px; font-weight: 500; color: var(--label);
+    margin-top: 26px;
+  }
+  .cat-row {
+    width: 100%; display: flex; gap: 8px; overflow: hidden; margin-top: 13px;
+  }
+  .cat-chip {
+    border-radius: 999px; padding: 8px 13px;
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 13px; font-weight: 600; white-space: nowrap;
+    background: var(--surface); border: 0.5px solid var(--sep); color: var(--label);
+  }
+  .cat-chip.selected {
+    background: var(--indigo-bg); border: 1px solid rgba(88,86,214,0.55); color: var(--indigo-t);
+  }
+
+  /* Footer dots + button */
+  .footer {
+    padding: 16px 24px 28px;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    flex-shrink: 0; position: relative;
+  }
+  .dots { display: flex; align-items: center; gap: 8px; }
+  .dot-ind { height: 7px; border-radius: 999px; background: rgba(92,92,98,0.3); width: 7px; }
+  .dot-ind.active { width: 22px; background: var(--blue); }
+  .cta {
+    width: 100%; height: 52px; border-radius: 16px;
+    background: var(--blue); color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 600;
+  }
+  .home-indicator {
+    width: 112px; height: 4px; border-radius: 99px;
+    background: rgba(0,0,0,0.2);
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- SLIDE 1: WELCOME -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="status-bar">
+          <span>22:32</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="top-bar">
+          <div class="brand">
+            <svg width="28" height="28" viewBox="0 0 56 56">
+              <rect width="56" height="56" rx="15.6" fill="#E5F0FF"/>
+              <path d="M15.7 31.4 A12.3 12.3 0 0 1 40.3 31.4" fill="none" stroke="#0062CC" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="11.2" y1="31.4" x2="44.8" y2="31.4" stroke="#0062CC" stroke-opacity="0.72" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="12.3" y="37.5" width="17.9" height="5" rx="2.5" fill="#34C759" fill-opacity="0.85"/>
+              <rect x="33" y="37.5" width="10.6" height="5" rx="2.5" fill="#5856D6" fill-opacity="0.85"/>
+            </svg>
+            <span class="brand-name">Peekly</span>
+          </div>
+          <span class="skip-btn">Skip</span>
+        </div>
+        <div class="page-body">
+          <div class="blocks">
+            <div class="block" style="background:var(--indigo-bg);">
+              <div>
+                <span class="b-time" style="color:var(--indigo-sub);">09:00</span>
+                <span class="b-title" style="color:var(--indigo-t);">CS 201 Lecture</span>
+              </div>
+              <div class="b-check" style="border-color:rgba(61,58,148,0.34);"></div>
+            </div>
+            <div class="block" style="background:var(--teal-bg);">
+              <div>
+                <span class="b-time" style="color:var(--teal-sub);">14:00</span>
+                <span class="b-title" style="color:var(--teal-t);">Org Sync Meeting</span>
+              </div>
+              <div class="b-check" style="border-color:rgba(26,92,107,0.34);"></div>
+            </div>
+            <div class="block" style="background:var(--green-bg);">
+              <div>
+                <span class="b-time" style="color:var(--green-sub);">17:30</span>
+                <span class="b-title" style="color:var(--green-t);">Evening Run</span>
+              </div>
+              <div class="b-check" style="border-color:rgba(28,97,49,0.34);"></div>
+            </div>
+          </div>
+          <div class="hero-title">Breathe easy.<br>See your week.</div>
+          <div class="hero-sub">Today, tomorrow, and the next seven days—calmly arranged without the noise.</div>
+        </div>
+        <div class="footer">
+          <div class="dots"><div class="dot-ind active"></div><div class="dot-ind"></div><div class="dot-ind"></div></div>
+          <div class="cta">Show me</div>
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Step 1 · Set the mood</div>
+  </div>
+
+  <!-- SLIDE 2: INTERACTIVE BACKLOG DEMO -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="status-bar">
+          <span>22:32</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="top-bar">
+          <div class="brand">
+            <svg width="28" height="28" viewBox="0 0 56 56">
+              <rect width="56" height="56" rx="15.6" fill="#E5F0FF"/>
+              <path d="M15.7 31.4 A12.3 12.3 0 0 1 40.3 31.4" fill="none" stroke="#0062CC" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="11.2" y1="31.4" x2="44.8" y2="31.4" stroke="#0062CC" stroke-opacity="0.72" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="12.3" y="37.5" width="17.9" height="5" rx="2.5" fill="#34C759" fill-opacity="0.85"/>
+              <rect x="33" y="37.5" width="10.6" height="5" rx="2.5" fill="#5856D6" fill-opacity="0.85"/>
+            </svg>
+            <span class="brand-name">Peekly</span>
+          </div>
+          <span class="skip-btn">Skip</span>
+        </div>
+        <div class="page-body">
+          <div class="mini-card">
+            <div class="mini-card-head">
+              <span class="mini-card-title">Today</span>
+              <span class="mini-card-count">1 added</span>
+            </div>
+            <div class="slotted-row">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7A4400" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Buy groceries
+            </div>
+          </div>
+          <div class="chip-row">
+            <div class="sample-chip added">
+              <span class="dot" style="background:var(--orange-dot);"></span>Buy groceries
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0062CC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="sample-chip">
+              <span class="dot" style="background:var(--teal-dot);"></span>Draft slides
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0062CC" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+            <div class="sample-chip">
+              <span class="dot" style="background:var(--indigo-dot);"></span>Review
+            </div>
+          </div>
+          <div class="hero-title">Clear your head first.</div>
+          <div class="hero-sub">Park unscheduled ideas in your Backlog. Pull them into a day when you’re ready.</div>
+        </div>
+        <div class="footer">
+          <div class="dots"><div class="dot-ind"></div><div class="dot-ind active"></div><div class="dot-ind"></div></div>
+          <div class="cta">Looks calm</div>
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Step 2 · Interactive capture demo</div>
+  </div>
+
+  <!-- SLIDE 3: FIRST TASK -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="status-bar">
+          <span>22:32</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="top-bar">
+          <div class="brand">
+            <svg width="28" height="28" viewBox="0 0 56 56">
+              <rect width="56" height="56" rx="15.6" fill="#E5F0FF"/>
+              <path d="M15.7 31.4 A12.3 12.3 0 0 1 40.3 31.4" fill="none" stroke="#0062CC" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="11.2" y1="31.4" x2="44.8" y2="31.4" stroke="#0062CC" stroke-opacity="0.72" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="12.3" y="37.5" width="17.9" height="5" rx="2.5" fill="#34C759" fill-opacity="0.85"/>
+              <rect x="33" y="37.5" width="10.6" height="5" rx="2.5" fill="#5856D6" fill-opacity="0.85"/>
+            </svg>
+            <span class="brand-name">Peekly</span>
+          </div>
+          <span></span>
+        </div>
+        <div class="page-body">
+          <svg width="68" height="68" viewBox="0 0 56 56" style="margin-bottom:22px;">
+            <rect width="56" height="56" rx="15.6" fill="#E5F0FF"/>
+            <path d="M15.7 31.4 A12.3 12.3 0 0 1 40.3 31.4" fill="none" stroke="#0062CC" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="11.2" y1="31.4" x2="44.8" y2="31.4" stroke="#0062CC" stroke-opacity="0.72" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="12.3" y="37.5" width="17.9" height="5" rx="2.5" fill="#34C759" fill-opacity="0.85"/>
+            <rect x="33" y="37.5" width="10.6" height="5" rx="2.5" fill="#5856D6" fill-opacity="0.85"/>
+          </svg>
+          <div class="hero-title">Ready when<br>you are.</div>
+          <div class="hero-sub">Drop one thing on your mind right now—or jump straight in.</div>
+          <div class="input-box">Finish Lab 4 writeup</div>
+          <div class="cat-row">
+            <div class="cat-chip selected"><span class="dot" style="background:var(--indigo-dot);"></span>Academics</div>
+            <div class="cat-chip"><span class="dot" style="background:var(--teal-dot);"></span>Orgs</div>
+            <div class="cat-chip"><span class="dot" style="background:var(--green-dot);"></span>Personal</div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="dots"><div class="dot-ind"></div><div class="dot-ind"></div><div class="dot-ind active"></div></div>
+          <div class="cta">Add &amp; start</div>
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Step 3 · Optional first task</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Peekly — App Icon Concepts</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1440px; height: 960px;
+    background: #EAEFF7;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .stage {
+    width: 1440px; height: 960px;
+    padding: 44px 56px 40px;
+    background: radial-gradient(circle at 15% 12%, #F6FAFF 0%, #E7EEF8 60%, #DFE8F4 100%);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 0 4px;
+  }
+  .title {
+    font-size: 32px; font-weight: 800; letter-spacing: -0.03em; color: #0E2340;
+  }
+  .subtitle {
+    font-size: 15px; font-weight: 500; color: #3D5575;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 28px;
+    flex: 1;
+    margin-top: 28px;
+  }
+  .tile {
+    background: rgba(255,255,255,0.88);
+    border: 0.5px solid rgba(15,48,104,0.08);
+    border-radius: 28px;
+    padding: 26px 26px 22px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    box-shadow: 0 14px 36px rgba(15,48,104,0.06);
+  }
+  .hero-icon {
+    width: 148px; height: 148px;
+    filter: drop-shadow(0 16px 26px rgba(15,52,115,0.22));
+    margin-top: 6px;
+  }
+  .meta {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 16px;
+    border-top: 0.5px solid #E4E9F2;
+  }
+  .meta-text { display: flex; flex-direction: column; gap: 3px; }
+  .name {
+    font-size: 17px; font-weight: 700; color: #0E2340; letter-spacing: -0.015em;
+  }
+  .desc {
+    font-size: 12.5px; font-weight: 500; color: #4A607D;
+  }
+  .badge {
+    font-size: 12px; font-weight: 800; color: #0052AD;
+    background: #E3F0FF;
+    width: 28px; height: 28px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    margin-right: 10px; flex-shrink: 0;
+  }
+  .meta-left { display: flex; align-items: center; }
+  .mini-pair { display: flex; align-items: center; gap: 8px; }
+  .mini-chip {
+    width: 56px; height: 56px; border-radius: 15px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mini-chip.light { background: #F0F4FA; border: 0.5px solid #DCE5F2; }
+  .mini-chip.dark { background: #141922; }
+  .mini-icon { width: 42px; height: 42px; }
+  .foot-note {
+    text-align: center; font-size: 12.5px; font-weight: 500; color: #4A607D;
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="header">
+    <div class="title">Peekly · Icon Concepts</div>
+    <div class="subtitle">Shown at hero size and 42dp home-screen scale (Light &amp; Dark)</div>
+  </div>
+
+  <div class="grid">
+    <!-- A: SKY WINDOW P -->
+    <div class="tile">
+      <svg class="hero-icon" id="icon-a" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="bgA" x1="0" y1="0" x2="0.85" y2="1">
+            <stop offset="0%" stop-color="#1464DC"/>
+            <stop offset="55%" stop-color="#2D8EFF"/>
+            <stop offset="100%" stop-color="#6AC2FF"/>
+          </linearGradient>
+          <linearGradient id="sunA" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFE484"/>
+            <stop offset="100%" stop-color="#FFAA2B"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="46" fill="url(#bgA)"/>
+        <!-- Subtle top sheen -->
+        <ellipse cx="74" cy="24" rx="88" ry="42" fill="rgba(255,255,255,0.12)"/>
+        <!-- Sculptural geometric white P -->
+        <path d="M58 46 H112 C139 46 158 64 158 90 C158 116 139 134 112 134 H88 V152 C88 160 82 166 74 166 H72 C64 166 58 160 58 152 V46 Z" fill="#FFFFFF"/>
+        <!-- Sky window counter inside P with peeking sun -->
+        <circle cx="111" cy="90" r="26" fill="url(#bgA)"/>
+        <clipPath id="counterClipA"><circle cx="111" cy="90" r="26"/></clipPath>
+        <g clip-path="url(#counterClipA)">
+          <circle cx="111" cy="100" r="18" fill="url(#sunA)"/>
+          <ellipse cx="96" cy="116" rx="18" ry="9" fill="#FFFFFF" opacity="0.9"/>
+          <ellipse cx="122" cy="118" rx="16" ry="8" fill="#FFFFFF" opacity="0.85"/>
+        </g>
+        <!-- Crisp tiny sparkle -->
+        <path d="M156 44 l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#FFFFFF" opacity="0.9"/>
+      </svg>
+      <div class="meta">
+        <div class="meta-left">
+          <div class="badge">A</div>
+          <div class="meta-text">
+            <div class="name">Sky Window P</div>
+            <div class="desc">Bold monogram framing a sun</div>
+          </div>
+        </div>
+        <div class="mini-pair">
+          <div class="mini-chip light"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-a"/></svg></div>
+          <div class="mini-chip dark"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-a"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- B: CORNER PEEK -->
+    <div class="tile">
+      <svg class="hero-icon" id="icon-b" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="bgB" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#196AE3"/>
+            <stop offset="100%" stop-color="#58AEFF"/>
+          </linearGradient>
+          <linearGradient id="glowB" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFE066"/>
+            <stop offset="100%" stop-color="#FF9F1C"/>
+          </linearGradient>
+          <linearGradient id="foldB" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#DCEBFF"/>
+            <stop offset="100%" stop-color="#FFFFFF"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="46" fill="url(#bgB)"/>
+        <!-- Calendar sheet with folded top-right peek corner -->
+        <path d="M44 64 C44 50 54 40 68 40 H116 L156 80 V136 C156 150 146 160 132 160 H68 C54 160 44 150 44 136 Z" fill="#FFFFFF"/>
+        <!-- Golden dawn glow peeking behind the fold -->
+        <path d="M116 40 H134 C146 40 156 50 156 62 V80 L116 40 Z" fill="url(#glowB)"/>
+        <!-- Soft curled corner flap -->
+        <path d="M116 40 V66 C116 74 122 80 130 80 H156 Z" fill="url(#foldB)"/>
+        <path d="M116 40 L156 80" stroke="rgba(15,52,115,0.10)" stroke-width="2"/>
+        <!-- Clean schedule pills inside -->
+        <rect x="64" y="88" width="54" height="14" rx="7" fill="#5856D6" opacity="0.24"/>
+        <rect x="64" y="88" width="24" height="14" rx="7" fill="#5856D6"/>
+        <rect x="64" y="111" width="72" height="14" rx="7" fill="#30B0C7" opacity="0.24"/>
+        <rect x="64" y="111" width="42" height="14" rx="7" fill="#30B0C7"/>
+        <rect x="64" y="134" width="44" height="12" rx="6" fill="#34C759" opacity="0.88"/>
+      </svg>
+      <div class="meta">
+        <div class="meta-left">
+          <div class="badge">B</div>
+          <div class="meta-text">
+            <div class="name">Corner Peek</div>
+            <div class="desc">Sheet curling back to morning light</div>
+          </div>
+        </div>
+        <div class="mini-pair">
+          <div class="mini-chip light"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-b"/></svg></div>
+          <div class="mini-chip dark"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-b"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- C: PEEKING CLOUD COMPANION -->
+    <div class="tile">
+      <svg class="hero-icon" id="icon-c" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="bgC" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0%" stop-color="#1E76EE"/>
+            <stop offset="65%" stop-color="#4AA7FF"/>
+            <stop offset="100%" stop-color="#8FD1FF"/>
+          </linearGradient>
+          <linearGradient id="cloudC" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#EBF4FF"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="46" fill="url(#bgC)"/>
+        <clipPath id="clipC"><rect width="200" height="200" rx="46"/></clipPath>
+        <g clip-path="url(#clipC)">
+          <!-- Golden sparkle the cloud peeks up at -->
+          <path d="M138 50 l5.5 14 14 5.5-14 5.5-5.5 14-5.5-14-14-5.5 14-5.5z" fill="#FFE066"/>
+          <path d="M58 64 l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" fill="#FFFFFF" opacity="0.88"/>
+          <!-- Peeking friendly cloud rising from bottom -->
+          <g fill="url(#cloudC)">
+            <circle cx="62" cy="152" r="46"/>
+            <circle cx="104" cy="130" r="52"/>
+            <circle cx="148" cy="156" r="44"/>
+            <rect x="0" y="150" width="200" height="60"/>
+          </g>
+          <!-- Minimal expressive eyes peeking over horizon -->
+          <ellipse cx="90" cy="130" rx="7" ry="10.5" fill="#112A4C"/>
+          <ellipse cx="118" cy="130" rx="7" ry="10.5" fill="#112A4C"/>
+          <circle cx="92.5" cy="126.5" r="2.6" fill="#FFFFFF"/>
+          <circle cx="120.5" cy="126.5" r="2.6" fill="#FFFFFF"/>
+          <!-- Soft rosy cheeks -->
+          <ellipse cx="75" cy="143" rx="8" ry="4.5" fill="#FF9EB5" opacity="0.45"/>
+          <ellipse cx="133" cy="143" rx="8" ry="4.5" fill="#FF9EB5" opacity="0.45"/>
+        </g>
+      </svg>
+      <div class="meta">
+        <div class="meta-left">
+          <div class="badge">C</div>
+          <div class="meta-text">
+            <div class="name">Peeking Cloud</div>
+            <div class="desc">Playful companion mascot</div>
+          </div>
+        </div>
+        <div class="mini-pair">
+          <div class="mini-chip light"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-c"/></svg></div>
+          <div class="mini-chip dark"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-c"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D: 7-DAY WAVE -->
+    <div class="tile">
+      <svg class="hero-icon" id="icon-d" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="bgD" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0F2D6B"/>
+            <stop offset="55%" stop-color="#1759C9"/>
+            <stop offset="100%" stop-color="#359BFF"/>
+          </linearGradient>
+          <linearGradient id="todayBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFE89E"/>
+            <stop offset="100%" stop-color="#FFAE33"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="46" fill="url(#bgD)"/>
+        <!-- 7 rounded week bars forming a calm rising rhythm -->
+        <rect x="35"  y="104" width="13" height="46" rx="6.5" fill="rgba(255,255,255,0.42)"/>
+        <rect x="54.5" y="84" width="13" height="66" rx="6.5" fill="rgba(255,255,255,0.62)"/>
+        <rect x="74"  y="94" width="13" height="56" rx="6.5" fill="rgba(255,255,255,0.52)"/>
+        <rect x="93.5" y="54" width="13" height="96" rx="6.5" fill="url(#todayBar)"/>
+        <rect x="113" y="76" width="13" height="74" rx="6.5" fill="rgba(255,255,255,0.88)"/>
+        <rect x="132.5" y="96" width="13" height="54" rx="6.5" fill="rgba(255,255,255,0.55)"/>
+        <rect x="152" y="114" width="13" height="36" rx="6.5" fill="rgba(255,255,255,0.38)"/>
+        <!-- Subtle dot above today bar -->
+        <circle cx="100" cy="40" r="6" fill="#FFE89E"/>
+      </svg>
+      <div class="meta">
+        <div class="meta-left">
+          <div class="badge">D</div>
+          <div class="meta-text">
+            <div class="name">7-Day Wave</div>
+            <div class="desc">Minimal week bars · Today highlighted</div>
+          </div>
+        </div>
+        <div class="mini-pair">
+          <div class="mini-chip light"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-d"/></svg></div>
+          <div class="mini-chip dark"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-d"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- E: DAWN HORIZON -->
+    <div class="tile">
+      <svg class="hero-icon" id="icon-e" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="bgE" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1761D6"/>
+            <stop offset="50%" stop-color="#56A2F8"/>
+            <stop offset="82%" stop-color="#B9D9FF"/>
+            <stop offset="100%" stop-color="#FFE0C2"/>
+          </linearGradient>
+          <linearGradient id="orbE" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#FFE6A8"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="46" fill="url(#bgE)"/>
+        <clipPath id="clipE"><rect width="200" height="200" rx="46"/></clipPath>
+        <g clip-path="url(#clipE)">
+          <!-- Soft solar halo -->
+          <circle cx="100" cy="122" r="64" fill="rgba(255,244,214,0.28)"/>
+          <circle cx="100" cy="122" r="44" fill="url(#orbE)"/>
+          <!-- Subtle sparkles -->
+          <path d="M54 58 l3 7.5 7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3z" fill="#FFFFFF" opacity="0.88"/>
+          <path d="M148 70 l2.2 5.5 5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2 5.5-2.2z" fill="#FFFFFF" opacity="0.8"/>
+          <!-- Layered calm horizon waves -->
+          <path d="M-10 132 Q46 108 102 128 Q158 148 210 120 L210 210 L-10 210 Z" fill="rgba(255,255,255,0.68)"/>
+          <path d="M-10 150 Q54 134 114 148 Q166 160 210 142 L210 210 L-10 210 Z" fill="#FFFFFF"/>
+        </g>
+      </svg>
+      <div class="meta">
+        <div class="meta-left">
+          <div class="badge">E</div>
+          <div class="meta-text">
+            <div class="name">Dawn Horizon</div>
+            <div class="desc">Serene sunrise over soft clouds</div>
+          </div>
+        </div>
+        <div class="mini-pair">
+          <div class="mini-chip light"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-e"/></svg></div>
+          <div class="mini-chip dark"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-e"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- F: FROSTED PEEK TILE -->
+    <div class="tile">
+      <svg class="hero-icon" id="icon-f" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="bgF" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1E6EE8"/>
+            <stop offset="100%" stop-color="#5AC1FF"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="46" fill="url(#bgF)"/>
+        <!-- Back translucent card -->
+        <rect x="44" y="42" width="110" height="114" rx="24" fill="rgba(255,255,255,0.34)" transform="rotate(-7 99 99)"/>
+        <!-- Front crisp white card -->
+        <g transform="rotate(4 100 102)">
+          <rect x="44" y="46" width="112" height="112" rx="24" fill="#FFFFFF"/>
+          <!-- Top header dots -->
+          <circle cx="72" cy="70" r="6" fill="#D5E4FA"/>
+          <circle cx="128" cy="70" r="6" fill="#D5E4FA"/>
+          <rect x="88" y="65" width="24" height="10" rx="5" fill="#E8F1FD"/>
+          <!-- 3 calm jewel-toned schedule pills -->
+          <rect x="62" y="92" width="76" height="15" rx="7.5" fill="#5856D6"/>
+          <rect x="62" y="114" width="54" height="15" rx="7.5" fill="#30B0C7"/>
+          <rect x="62" y="136" width="66" height="12" rx="6" fill="#34C759"/>
+        </g>
+      </svg>
+      <div class="meta">
+        <div class="meta-left">
+          <div class="badge">F</div>
+          <div class="meta-text">
+            <div class="name">Frosted Peek Tile</div>
+            <div class="desc">Stacked cards with time-block pills</div>
+          </div>
+        </div>
+        <div class="mini-pair">
+          <div class="mini-chip light"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-f"/></svg></div>
+          <div class="mini-chip dark"><svg class="mini-icon" viewBox="0 0 200 200"><use href="#icon-f"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot-note">Reply with a letter (A–F) — or two to blend — and I’ll generate the Android adaptive launcher icon and apply it across the app.</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Peekly — Weekly Planner (Calm v2)</title>
+<style>
+  :root {
+    --bg-canvas: #F2F2F7;
+    --surface: #FFFFFF;
+    --sep: #E5E5EA;
+    --label: #000000;
+    --label2: #525257;
+    --label3: #5C5C62;
+    --blue: #0062CC;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px; height: 900px;
+    background: #ECECF1;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .stage {
+    width: 1280px; height: 900px;
+    display: flex; align-items: center; justify-content: center; gap: 68px;
+    background: radial-gradient(circle at 20% 20%, #F5F5FA 0%, #E7E7EE 100%);
+  }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .caption {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #48484D;
+  }
+  .phone {
+    width: 394px; height: 816px;
+    border-radius: 48px;
+    background: #1C1C1E;
+    padding: 8px;
+    box-shadow: 0 32px 68px rgba(0,0,0,0.16), 0 8px 20px rgba(0,0,0,0.08), inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+  .screen {
+    width: 100%; height: 100%;
+    border-radius: 40px;
+    background: var(--surface);
+    overflow: hidden;
+    position: relative;
+    display: flex; flex-direction: column;
+  }
+  .status-bar {
+    height: 38px; padding: 11px 26px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; color: var(--label);
+    font-variant-numeric: tabular-nums;
+    position: relative; flex-shrink: 0;
+    background: var(--surface);
+  }
+  .camera-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #111113;
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  }
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .top-chrome {
+    background: var(--surface);
+    padding: 10px 20px 12px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .title-row { display: flex; align-items: baseline; justify-content: space-between; }
+  .large-title { font-size: 32px; line-height: 36px; font-weight: 700; letter-spacing: -0.028em; }
+  .month-sub { font-size: 14px; font-weight: 500; color: var(--label2); }
+  .seg {
+    background: var(--bg-canvas);
+    padding: 3px; border-radius: 10px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  }
+  .seg-item {
+    text-align: center; padding: 6px 0; border-radius: 8px;
+    font-size: 13px; font-weight: 600; color: var(--label2);
+  }
+  .seg-item.active {
+    background: var(--surface); color: var(--label);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .day-header-3 {
+    display: grid; grid-template-columns: 46px 1fr 1fr 1fr;
+    padding: 6px 12px 8px 4px;
+    border-bottom: 0.5px solid var(--sep);
+    font-variant-numeric: tabular-nums;
+  }
+  .dh-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .dh-dow { font-size: 11px; font-weight: 600; color: var(--label3); }
+  .dh-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: var(--label);
+  }
+  .dh-num.today { background: var(--blue); color: #FFFFFF; }
+  .grid-3 {
+    flex: 1; background: var(--surface);
+    position: relative; overflow: hidden;
+    padding: 14px 12px 0 0;
+  }
+  .hour-row { height: 48px; display: flex; align-items: flex-start; }
+  .hour-lbl {
+    width: 46px; font-size: 11px; font-weight: 500; color: var(--label3);
+    text-align: right; padding-right: 8px; margin-top: -6px;
+    font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+  .hour-line {
+    flex: 1; height: 100%; border-top: 0.5px solid #EFEFF4;
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+  }
+  .col-sep { border-left: 0.5px solid #F4F4F7; }
+
+  /* Pure tinted rounded blocks — NO left stripe bar, hue-matched text */
+  .ev {
+    position: absolute; border-radius: 11px; padding: 8px 9px;
+    display: flex; flex-direction: column; gap: 2px;
+    overflow: hidden;
+  }
+  .ev-title { font-size: 12px; font-weight: 600; line-height: 1.2; }
+  .ev-time { font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .ev-indigo { background: #ECECFA; }
+  .ev-indigo .ev-title { color: #1F1D57; }
+  .ev-indigo .ev-time { color: #3D3A94; }
+
+  .ev-teal { background: #E4F3F6; }
+  .ev-teal .ev-title { color: #0C3640; }
+  .ev-teal .ev-time { color: #1A5C6B; }
+
+  .ev-green { background: #E5F6EB; }
+  .ev-green .ev-title { color: #0F3B1D; }
+  .ev-green .ev-time { color: #1C6131; }
+
+  .ev-amber { background: #FFF2DE; }
+  .ev-amber .ev-title { color: #542D00; }
+  .ev-amber .ev-time { color: #7A4400; }
+
+  .ev-ext {
+    background: #F7F7FA; border: 1px dashed #C7C7CC;
+  }
+  .ev-ext .ev-title { color: #3A3A3F; }
+
+  .now-line {
+    position: absolute; left: 46px; width: 104px; top: 146px;
+    height: 2px; background: var(--blue); z-index: 4;
+  }
+  .now-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--blue);
+    position: absolute; left: -3px; top: -2.5px;
+  }
+
+  /* Minimal peeking Backlog tray — zero helper text */
+  .backlog-tray {
+    position: absolute; left: 0; right: 0; bottom: 70px;
+    background: var(--surface);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -8px 26px rgba(0,0,0,0.08);
+    border-top: 0.5px solid rgba(0,0,0,0.05);
+    padding: 8px 18px 14px;
+    z-index: 10;
+  }
+  .grabber {
+    width: 36px; height: 4px; border-radius: 99px; background: #D1D1D6;
+    margin: 0 auto 10px;
+  }
+  .tray-title { font-size: 13.5px; font-weight: 700; color: var(--label); margin-bottom: 9px; }
+  .tray-chips { display: flex; gap: 9px; }
+  .drag-chip {
+    flex: 1; padding: 10px 12px; border-radius: 12px;
+    background: var(--bg-canvas);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--label);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* 7-DAY OVERVIEW — pure visual calm */
+  .day-header-7 {
+    display: grid; grid-template-columns: 34px repeat(7, 1fr);
+    padding: 6px 10px 8px 4px;
+    border-bottom: 0.5px solid var(--sep);
+    font-variant-numeric: tabular-nums;
+  }
+  .dh7 { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .dh7-dow { font-size: 11px; font-weight: 600; color: var(--label3); }
+  .dh7-num {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: var(--label);
+  }
+  .dh7-num.today { background: var(--blue); color: #FFFFFF; }
+  .grid-7 {
+    flex: 1; background: var(--surface); position: relative;
+    padding: 14px 10px 78px 4px;
+  }
+  .hr7 { height: 52px; display: flex; align-items: flex-start; }
+  .hr7-lbl {
+    width: 34px; font-size: 11px; font-weight: 500; color: var(--label3);
+    text-align: right; padding-right: 5px; margin-top: -6px; font-variant-numeric: tabular-nums;
+  }
+  .hr7-line {
+    flex: 1; height: 100%; border-top: 0.5px solid #EFEFF4;
+    display: grid; grid-template-columns: repeat(7, 1fr);
+  }
+  .mini-ev { position: absolute; border-radius: 7px; }
+
+  /* Tab bar */
+  .tab-bar {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: 70px; padding: 8px 10px 14px;
+    background: rgba(249,249,251,0.9);
+    backdrop-filter: blur(24px);
+    border-top: 0.5px solid rgba(0,0,0,0.08);
+    display: flex; align-items: flex-start; justify-content: space-around;
+    z-index: 20;
+  }
+  .tab {
+    width: 72px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 500; color: var(--label3);
+  }
+  .tab.active { color: var(--blue); font-weight: 600; }
+  .home-indicator {
+    width: 112px; height: 4px; border-radius: 99px;
+    background: rgba(0,0,0,0.2);
+    position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- LEFT PHONE: 3-DAY TIMELINE -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="status-bar">
+          <span>21:42</span>
+          <div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="top-chrome">
+          <div class="title-row">
+            <div class="large-title">Week</div>
+            <div class="month-sub">Dec 2026</div>
+          </div>
+          <div class="seg">
+            <div class="seg-item active">3-Day</div>
+            <div class="seg-item">7-Day</div>
+          </div>
+        </div>
+
+        <div class="day-header-3">
+          <div></div>
+          <div class="dh-cell"><span class="dh-dow" style="color:var(--blue);">Sat</span><span class="dh-num today">26</span></div>
+          <div class="dh-cell"><span class="dh-dow">Sun</span><span class="dh-num">27</span></div>
+          <div class="dh-cell"><span class="dh-dow">Mon</span><span class="dh-num">28</span></div>
+        </div>
+
+        <div class="grid-3">
+          <div class="hour-row"><div class="hour-lbl">8 AM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">9 AM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">10 AM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">11 AM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">12 PM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">1 PM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">2 PM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">3 PM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hour-row"><div class="hour-lbl">4 PM</div><div class="hour-line"><div></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+
+          <div class="now-line"><div class="now-dot"></div></div>
+
+          <!-- Col 1 (Sat 26): left 48, width 100 -->
+          <div class="ev ev-indigo" style="left:48px;top:62px;width:99px;height:71px;">
+            <div class="ev-title">CS 201</div>
+            <div class="ev-time">9:00</div>
+          </div>
+          <div class="ev ev-ext" style="left:48px;top:206px;width:99px;height:46px;justify-content:center;">
+            <div class="ev-title">Lunch w/ Alex</div>
+          </div>
+          <div class="ev ev-teal" style="left:48px;top:302px;width:99px;height:71px;">
+            <div class="ev-title">Org Sync</div>
+            <div class="ev-time">2:00</div>
+          </div>
+
+          <!-- Col 2 (Sun 27) -->
+          <div class="ev ev-indigo" style="left:156px;top:110px;width:99px;height:95px;">
+            <div class="ev-title">Algorithms</div>
+            <div class="ev-time">10:00</div>
+          </div>
+          <div class="ev ev-amber" style="left:156px;top:254px;width:99px;height:48px;">
+            <div class="ev-title">Grocery Run</div>
+            <div class="ev-time">1:00</div>
+          </div>
+
+          <!-- Col 3 (Mon 28) -->
+          <div class="ev ev-indigo" style="left:264px;top:62px;width:99px;height:95px;">
+            <div class="ev-title">Lab Prep</div>
+            <div class="ev-time">9:00</div>
+          </div>
+          <div class="ev ev-green" style="left:264px;top:350px;width:99px;height:48px;">
+            <div class="ev-title">Gym</div>
+            <div class="ev-time">3:00</div>
+          </div>
+        </div>
+
+        <div class="backlog-tray">
+          <div class="grabber"></div>
+          <div class="tray-title">Backlog</div>
+          <div class="tray-chips">
+            <div class="drag-chip"><span class="dot" style="background:#FF9500;"></span>Buy groceries</div>
+            <div class="drag-chip"><span class="dot" style="background:#30B0C7;"></span>Draft slides</div>
+          </div>
+        </div>
+
+        <div class="tab-bar">
+          <div class="tab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+            <span>Today</span>
+          </div>
+          <div class="tab active">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M9 4v17M15 4v17M3 10h18"/></svg>
+            <span>Week</span>
+          </div>
+          <div class="tab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span>Backlog</span>
+          </div>
+          <div class="tab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </div>
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">3-Day Timeline</div>
+  </div>
+
+  <!-- RIGHT PHONE: 7-DAY OVERVIEW -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="status-bar">
+          <span>21:42</span>
+          <div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="top-chrome">
+          <div class="title-row">
+            <div class="large-title">Week</div>
+            <div class="month-sub">Dec 21 – 27</div>
+          </div>
+          <div class="seg">
+            <div class="seg-item">3-Day</div>
+            <div class="seg-item active">7-Day</div>
+          </div>
+        </div>
+
+        <div class="day-header-7">
+          <div></div>
+          <div class="dh7"><span class="dh7-dow">M</span><span class="dh7-num">21</span></div>
+          <div class="dh7"><span class="dh7-dow">T</span><span class="dh7-num">22</span></div>
+          <div class="dh7"><span class="dh7-dow">W</span><span class="dh7-num">23</span></div>
+          <div class="dh7"><span class="dh7-dow">T</span><span class="dh7-num">24</span></div>
+          <div class="dh7"><span class="dh7-dow">F</span><span class="dh7-num">25</span></div>
+          <div class="dh7"><span class="dh7-dow" style="color:var(--blue);">S</span><span class="dh7-num today">26</span></div>
+          <div class="dh7"><span class="dh7-dow">S</span><span class="dh7-num">27</span></div>
+        </div>
+
+        <div class="grid-7">
+          <div class="hr7"><div class="hr7-lbl">8a</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">9a</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">10a</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">11a</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">12p</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">1p</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">2p</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">3p</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">4p</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+          <div class="hr7"><div class="hr7-lbl">5p</div><div class="hr7-line"><div></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div><div class="col-sep"></div></div></div>
+
+          <!-- Pure pastel blocks, no left bars, clean spacing -->
+          <div style="position:absolute;left:276px;top:0;bottom:0;width:47px;background:rgba(0,122,255,0.038);pointer-events:none;"></div>
+
+          <!-- Mon -->
+          <div class="mini-ev" style="left:43px;top:66px;width:39px;height:78px;background:#DCDCF8;"></div>
+          <div class="mini-ev" style="left:43px;top:222px;width:39px;height:52px;background:#C7EAEF;"></div>
+          <div class="mini-ev" style="left:43px;top:430px;width:39px;height:54px;background:#C9EED6;"></div>
+          <!-- Tue -->
+          <div class="mini-ev" style="left:90px;top:118px;width:39px;height:102px;background:#DCDCF8;"></div>
+          <div class="mini-ev" style="left:90px;top:326px;width:39px;height:52px;background:#FFE4BC;"></div>
+          <!-- Wed -->
+          <div class="mini-ev" style="left:138px;top:66px;width:39px;height:76px;background:#DCDCF8;"></div>
+          <div class="mini-ev" style="left:138px;top:170px;width:39px;height:72px;background:#C7EAEF;"></div>
+          <div class="mini-ev" style="left:138px;top:378px;width:39px;height:58px;background:#C9EED6;"></div>
+          <!-- Thu -->
+          <div class="mini-ev" style="left:185px;top:118px;width:39px;height:78px;background:#DCDCF8;"></div>
+          <div class="mini-ev" style="left:185px;top:274px;width:39px;height:66px;background:#FFD6DF;"></div>
+          <!-- Fri -->
+          <div class="mini-ev" style="left:233px;top:66px;width:39px;height:72px;background:#DCDCF8;"></div>
+          <div class="mini-ev" style="left:233px;top:222px;width:39px;height:56px;background:#FFE4BC;"></div>
+          <div class="mini-ev" style="left:233px;top:430px;width:39px;height:50px;background:#C9EED6;"></div>
+          <!-- Sat -->
+          <div class="mini-ev" style="left:280px;top:66px;width:39px;height:78px;background:#DCDCF8;"></div>
+          <div class="mini-ev" style="left:280px;top:326px;width:39px;height:76px;background:#C7EAEF;"></div>
+          <div class="mini-ev" style="left:280px;top:482px;width:39px;height:38px;background:#C9EED6;"></div>
+          <!-- Sun -->
+          <div class="mini-ev" style="left:328px;top:118px;width:39px;height:102px;background:#DCDCF8;"></div>
+          <div class="mini-ev" style="left:328px;top:274px;width:39px;height:52px;background:#FFE4BC;"></div>
+        </div>
+
+        <div class="tab-bar">
+          <div class="tab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+            <span>Today</span>
+          </div>
+          <div class="tab active">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M9 4v17M15 4v17M3 10h18"/></svg>
+            <span>Week</span>
+          </div>
+          <div class="tab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span>Backlog</span>
+          </div>
+          <div class="tab">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </div>
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">7-Day Overview</div>
+  </div>
+</div>
+</body>
+</html>

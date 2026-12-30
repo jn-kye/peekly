@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome Concept A P silhouette (even-odd counter cutout, no sparkles) -->
+    <group
+        android:scaleX="0.4"
+        android:scaleY="0.4"
+        android:translateX="10.8"
+        android:translateY="11.6">
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="M58,46 H112 C139,46 158,64 158,90 C158,116 139,134 112,134 H88 V152 C88,160 82,166 74,166 H72 C64,166 58,160 58,152 V46 Z M111,64 A26,26 0 1,0 111,116 A26,26 0 1,0 111,64 Z" />
+    </group>
+</vector>

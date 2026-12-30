@@ -1,0 +1,24 @@
+# Android / Gradle
+local.properties
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+*.apk
+*.aab
+*.ap_
+captures/
+.cxx/
+.kotlin/
+*.hprof
+.DS_Store
+
+# Impeccable local runtime state (keep PRODUCT.md and .impeccable/config.json tracked)
+.impeccable/config.local.json
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+
+# Local third-party reference copy
+docs/apple-hig.md

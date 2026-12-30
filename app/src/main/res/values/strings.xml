@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Peekly</string>
+    <string name="widget_description">Glanceable 7-day visual overview with selectable days and quick task check-off.</string>
+</resources>

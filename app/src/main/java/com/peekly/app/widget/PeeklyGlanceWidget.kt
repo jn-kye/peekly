@@ -4,12 +4,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -17,8 +18,6 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
@@ -40,65 +39,50 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import com.peekly.app.MainActivity
+import com.peekly.app.R
 import com.peekly.app.domain.model.PlanItemType
-import com.peekly.app.domain.model.ScheduledInstance
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private data class WidgetDaySummary(
-    val offset: Int,
-    val date: LocalDate,
-    val dayLetter: String,
-    val dayNumber: String,
-    val barColors: List<Long>,
-    val instances: List<ScheduledInstance>
-)
-
-private data class WidgetUiModel(
-    val days: List<WidgetDaySummary>,
-    val categoriesById: Map<Long, Long>
-)
-
 class PeeklyGlanceWidget : GlanceAppWidget() {
 
     override val stateDefinition = PreferencesGlanceStateDefinition
 
-    override val sizeMode = SizeMode.Responsive(
-        setOf(
-            DpSize(250.dp, 180.dp),
-            DpSize(250.dp, 260.dp),
-            DpSize(300.dp, 320.dp)
-        )
-    )
+    // Single RemoteViews tree avoids 3x Binder serialization cost on every day tap
+    override val sizeMode = SizeMode.Single
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            PeeklyWidgetEntryPoint::class.java
-        )
         val today = LocalDate.now()
-        val endDate = today.plusDays(6)
-        val categories = entryPoint.categoryRepository().observeAll().first()
-        val catColors = categories.associate { it.id to it.colorArgb }
-        val schedule = entryPoint.planRepository().observeSchedule(today, endDate).first()
-        val byDay = schedule.groupBy { it.occurrenceDate }
-        val dowFormatter = DateTimeFormatter.ofPattern("EEEEE")
-
-        val days = (0..6).map { offset ->
-            val date = today.plusDays(offset.toLong())
-            val dayItems = byDay[date].orEmpty()
-            WidgetDaySummary(
-                offset = offset,
-                date = date,
-                dayLetter = date.format(dowFormatter),
-                dayNumber = date.dayOfMonth.toString(),
-                barColors = dayItems.take(3).map { catColors[it.item.categoryId] ?: 0xFF8E8E93L },
-                instances = dayItems
+        val model = WidgetSnapshotCache.getFresh(today) ?: run {
+            val entryPoint = EntryPointAccessors.fromApplication(
+                context.applicationContext,
+                PeeklyWidgetEntryPoint::class.java
             )
+            val endDate = today.plusDays(6)
+            val categories = entryPoint.categoryRepository().observeAll().first()
+            val catColors = categories.associate { it.id to it.colorArgb }
+            val schedule = entryPoint.planRepository().observeSchedule(today, endDate).first()
+            val byDay = schedule.groupBy { it.occurrenceDate }
+            val dowFormatter = DateTimeFormatter.ofPattern("EEEEE")
+
+            val days = (0..6).map { offset ->
+                val date = today.plusDays(offset.toLong())
+                val dayItems = byDay[date].orEmpty()
+                WidgetDaySummary(
+                    offset = offset,
+                    date = date,
+                    dayLetter = date.format(dowFormatter),
+                    dayNumber = date.dayOfMonth.toString(),
+                    barColors = dayItems.take(3).map { catColors[it.item.categoryId] ?: 0xFF8E8E93L },
+                    instances = dayItems
+                )
+            }
+            WidgetUiModel(days = days, categoriesById = catColors).also {
+                WidgetSnapshotCache.put(today, it)
+            }
         }
-        val model = WidgetUiModel(days = days, categoriesById = catColors)
 
         provideContent {
             val prefs = currentState<Preferences>()
@@ -111,6 +95,8 @@ class PeeklyGlanceWidget : GlanceAppWidget() {
         }
     }
 }
+
+private const val MAX_VISIBLE_ROWS = 5
 
 @Composable
 private fun PeeklyWidgetContent(
@@ -134,6 +120,9 @@ private fun PeeklyWidgetContent(
     val dayTitleFormatter = DateTimeFormatter.ofPattern("EEE d")
     val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
+    val openAppIntent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    }
     val quickAddIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         putExtra(MainActivity.EXTRA_OPEN_QUICK_ADD, true)
@@ -149,7 +138,7 @@ private fun PeeklyWidgetContent(
             .cornerRadius(24.dp)
             .background(bg)
     ) {
-        // Sky-blue header band: white rounded P badge + Peekly title + glass + / Mic buttons
+        // Sky-blue header band: Concept A icon badge + Peekly title + + and Mic icon buttons
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
@@ -157,32 +146,27 @@ private fun PeeklyWidgetContent(
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
+            Row(
                 modifier = GlanceModifier
-                    .size(22.dp)
-                    .cornerRadius(7.dp)
-                    .background(ColorProvider(day = Color.White, night = Color.White)),
-                contentAlignment = Alignment.Center
+                    .defaultWeight()
+                    .clickable(actionStartActivity(openAppIntent)),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_peekly_widget_badge),
+                    contentDescription = "Peekly",
+                    modifier = GlanceModifier.size(24.dp)
+                )
+                Spacer(modifier = GlanceModifier.width(8.dp))
                 Text(
-                    text = "P",
+                    text = "Peekly",
                     style = TextStyle(
-                        color = ColorProvider(day = Color(0xFF1B72E6), night = Color(0xFF15386B)),
-                        fontSize = 12.sp,
+                        color = skyHeadFg,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
                 )
             }
-            Spacer(modifier = GlanceModifier.width(8.dp))
-            Text(
-                text = "Peekly",
-                style = TextStyle(
-                    color = skyHeadFg,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = GlanceModifier.defaultWeight()
-            )
             Box(
                 modifier = GlanceModifier
                     .size(28.dp)
@@ -209,13 +193,10 @@ private fun PeeklyWidgetContent(
                     .clickable(actionStartActivity(voiceIntent)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "Mic",
-                    style = TextStyle(
-                        color = skyHeadFg,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Image(
+                    provider = ImageProvider(R.drawable.ic_widget_mic),
+                    contentDescription = "Voice schedule",
+                    modifier = GlanceModifier.size(15.dp)
                 )
             }
         }
@@ -225,113 +206,118 @@ private fun PeeklyWidgetContent(
                 .fillMaxSize()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-
-        // Top Zone: 7-Day selectable visual density strip
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
-        ) {
-            model.days.forEach { day ->
-                val isSelected = day.offset == selectedOffset
-                Column(
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .cornerRadius(10.dp)
-                        .background(if (isSelected) pillSelectedBg else ColorProvider(Color.Transparent, Color.Transparent))
-                        .padding(vertical = 5.dp, horizontal = 2.dp)
-                        .clickable(
-                            actionRunCallback<SelectWidgetDayAction>(
-                                actionParametersOf(PeeklyWidgetKeys.DayOffsetParam to day.offset)
+            // Top Zone: 7-Day selectable visual density strip
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                model.days.forEach { day ->
+                    val isSelected = day.offset == selectedOffset
+                    Column(
+                        modifier = GlanceModifier
+                            .defaultWeight()
+                            .cornerRadius(10.dp)
+                            .background(
+                                if (isSelected) pillSelectedBg
+                                else ColorProvider(Color.Transparent, Color.Transparent)
                             )
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = day.dayLetter,
-                        style = TextStyle(
-                            color = if (isSelected) accentBlue else textSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium
+                            .padding(vertical = 5.dp, horizontal = 2.dp)
+                            .clickable(
+                                actionRunCallback<SelectWidgetDayAction>(
+                                    actionParametersOf(PeeklyWidgetKeys.DayOffsetParam to day.offset)
+                                )
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = day.dayLetter,
+                            style = TextStyle(
+                                color = if (isSelected) accentBlue else textSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium
+                            )
                         )
-                    )
-                    Text(
-                        text = day.dayNumber,
-                        style = TextStyle(
-                            color = if (isSelected) accentBlue else textPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                        Text(
+                            text = day.dayNumber,
+                            style = TextStyle(
+                                color = if (isSelected) accentBlue else textPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
-                    )
-                    Spacer(modifier = GlanceModifier.height(4.dp))
-                    if (day.barColors.isEmpty()) {
-                        Box(
-                            modifier = GlanceModifier
-                                .width(18.dp)
-                                .height(4.dp)
-                                .cornerRadius(2.dp)
-                                .background(dividerColor)
-                        ) {}
-                    } else {
-                        day.barColors.forEachIndexed { idx, argb ->
+                        Spacer(modifier = GlanceModifier.height(4.dp))
+                        if (day.barColors.isEmpty()) {
                             Box(
                                 modifier = GlanceModifier
-                                    .width(20.dp)
-                                    .height(if (idx == 0) 7.dp else 5.dp)
-                                    .cornerRadius(3.dp)
-                                    .background(Color(argb))
+                                    .width(18.dp)
+                                    .height(4.dp)
+                                    .cornerRadius(2.dp)
+                                    .background(dividerColor)
                             ) {}
-                            if (idx < day.barColors.lastIndex) {
-                                Spacer(modifier = GlanceModifier.height(2.dp))
+                        } else {
+                            day.barColors.forEachIndexed { idx, argb ->
+                                Box(
+                                    modifier = GlanceModifier
+                                        .width(20.dp)
+                                        .height(if (idx == 0) 7.dp else 5.dp)
+                                        .cornerRadius(3.dp)
+                                        .background(Color(argb))
+                                ) {}
+                                if (idx < day.barColors.lastIndex) {
+                                    Spacer(modifier = GlanceModifier.height(2.dp))
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        Spacer(modifier = GlanceModifier.height(8.dp))
-        Box(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .height(0.5.dp)
-                .background(dividerColor)
-        ) {}
-        Spacer(modifier = GlanceModifier.height(8.dp))
-
-        // Bottom Zone: Selected day agenda list
-        Text(
-            text = if (selectedDay.offset == 0) "Today" else selectedDay.date.format(dayTitleFormatter),
-            style = TextStyle(
-                color = textPrimary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-        )
-        Spacer(modifier = GlanceModifier.height(6.dp))
-
-        if (selectedDay.instances.isEmpty()) {
+            Spacer(modifier = GlanceModifier.height(8.dp))
             Box(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .cornerRadius(10.dp)
-                    .background(rowBg)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = "Open day",
-                    style = TextStyle(color = textSecondary, fontSize = 12.sp)
-                )
-            }
-        } else {
-            LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                items(selectedDay.instances) { inst ->
-                    val dotColor = Color(model.categoriesById[inst.item.categoryId] ?: 0xFF8E8E93L)
-                    val openItemIntent = Intent(context, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        putExtra(MainActivity.EXTRA_OPEN_ITEM_ID, inst.item.id)
-                    }
+                    .height(0.5.dp)
+                    .background(dividerColor)
+            ) {}
+            Spacer(modifier = GlanceModifier.height(8.dp))
 
-                    Column(modifier = GlanceModifier.fillMaxWidth()) {
+            // Bottom Zone: Direct flat Column eliminates RemoteCollectionItems IPC lag
+            Text(
+                text = if (selectedDay.offset == 0) "Today" else selectedDay.date.format(dayTitleFormatter),
+                style = TextStyle(
+                    color = textPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            Spacer(modifier = GlanceModifier.height(6.dp))
+
+            if (selectedDay.instances.isEmpty()) {
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .cornerRadius(10.dp)
+                        .background(rowBg)
+                        .clickable(actionStartActivity(openAppIntent))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "Open day",
+                        style = TextStyle(color = textSecondary, fontSize = 12.sp)
+                    )
+                }
+            } else {
+                val visibleItems = selectedDay.instances.take(MAX_VISIBLE_ROWS)
+                val overflowCount = selectedDay.instances.size - visibleItems.size
+
+                Column(modifier = GlanceModifier.fillMaxWidth()) {
+                    visibleItems.forEach { inst ->
+                        val dotColor = Color(model.categoriesById[inst.item.categoryId] ?: 0xFF8E8E93L)
+                        val openItemIntent = Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                            putExtra(MainActivity.EXTRA_OPEN_ITEM_ID, inst.item.id)
+                        }
+
                         Row(
                             modifier = GlanceModifier
                                 .fillMaxWidth()
@@ -414,9 +400,29 @@ private fun PeeklyWidgetContent(
                         }
                         Spacer(modifier = GlanceModifier.height(5.dp))
                     }
+
+                    if (overflowCount > 0) {
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .cornerRadius(10.dp)
+                                .background(rowBg)
+                                .clickable(actionStartActivity(openAppIntent))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "+$overflowCount more",
+                                style = TextStyle(
+                                    color = accentBlue,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
+                    }
                 }
             }
-        }
         }
     }
 }

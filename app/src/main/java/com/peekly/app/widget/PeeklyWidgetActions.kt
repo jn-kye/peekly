@@ -8,6 +8,7 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
 object PeeklyWidgetKeys {
@@ -21,7 +22,8 @@ object PeeklyWidgetKeys {
 }
 
 /**
- * Switches the active day inside the Glance widget in-place without launching the app.
+ * Switches the active day inside the Glance widget in-place with rapid-tap coalescing
+ * so overlapping taps never stall the launcher or pile up duplicate IPC redraws.
  */
 class SelectWidgetDayAction : ActionCallback {
     override suspend fun onAction(
@@ -29,22 +31,40 @@ class SelectWidgetDayAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
-        val offset = parameters[PeeklyWidgetKeys.DayOffsetParam] ?: return
-        updateAppWidgetState(
-            context = context,
-            definition = PreferencesGlanceStateDefinition,
-            glanceId = glanceId
-        ) { prefs ->
-            prefs.toMutablePreferences().apply {
-                this[PeeklyWidgetKeys.SelectedDayOffsetPrefKey] = offset.coerceIn(0, 6)
+        val targetOffset = (parameters[PeeklyWidgetKeys.DayOffsetParam] ?: return).coerceIn(0, 6)
+        WidgetSnapshotCache.recordPendingDay(glanceId, targetOffset)
+
+        WidgetSnapshotCache.daySwitchMutex.withLock {
+            val latest = WidgetSnapshotCache.latestPendingDay(glanceId) ?: targetOffset
+            if (latest != targetOffset) return@withLock
+
+            var changed = false
+            updateAppWidgetState(
+                context = context,
+                definition = PreferencesGlanceStateDefinition,
+                glanceId = glanceId
+            ) { prefs ->
+                val current = prefs[PeeklyWidgetKeys.SelectedDayOffsetPrefKey] ?: 0
+                if (current == latest) {
+                    prefs
+                } else {
+                    changed = true
+                    prefs.toMutablePreferences().apply {
+                        this[PeeklyWidgetKeys.SelectedDayOffsetPrefKey] = latest
+                    }
+                }
+            }
+
+            if (changed) {
+                PeeklyGlanceWidget().update(context, glanceId)
             }
         }
-        PeeklyGlanceWidget().update(context, glanceId)
     }
 }
 
 /**
- * Marks a task complete/incomplete directly from the widget list and syncs alarms.
+ * Marks a task complete/incomplete directly from the widget list.
+ * ScheduleSyncCoordinator handles background alarm sync and coalesced widget refresh.
  */
 class ToggleWidgetTaskAction : ActionCallback {
     override suspend fun onAction(
@@ -57,6 +77,7 @@ class ToggleWidgetTaskAction : ActionCallback {
         val dateIso = parameters[PeeklyWidgetKeys.OccurrenceDateParam]
         val nextCompleted = parameters[PeeklyWidgetKeys.NextCompletedParam] ?: true
 
+        WidgetSnapshotCache.invalidate()
         val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
             PeeklyWidgetEntryPoint::class.java
@@ -71,7 +92,6 @@ class ToggleWidgetTaskAction : ActionCallback {
         } else {
             planRepo.setItemCompleted(itemId, nextCompleted)
         }
-        entryPoint.alarmScheduler().syncUpcomingReminders()
         PeeklyGlanceWidget().update(context, glanceId)
     }
 }

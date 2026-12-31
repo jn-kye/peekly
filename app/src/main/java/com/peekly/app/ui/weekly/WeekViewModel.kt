@@ -1,5 +1,6 @@
 package com.peekly.app.ui.weekly
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.peekly.app.data.preferences.UserPreferencesRepository
@@ -32,6 +33,7 @@ enum class WeekViewMode {
     SEVEN_DAY
 }
 
+@Immutable
 data class WeekUiState(
     val today: LocalDate = LocalDate.now(),
     val anchorDate: LocalDate = LocalDate.now(),

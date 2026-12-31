@@ -1,5 +1,6 @@
 package com.peekly.app.ui.backlog
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.peekly.app.domain.model.Category
@@ -18,7 +19,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@Immutable
 data class BacklogUiState(
+    val isLoading: Boolean = true,
     val categories: List<Category> = emptyList(),
     val categoriesById: Map<Long, Category> = emptyMap(),
     val selectedCategoryId: Long? = null,
@@ -43,6 +46,7 @@ class BacklogViewModel @Inject constructor(
     ) { items, categories, goals, selectedCat ->
         val filtered = if (selectedCat == null) items else items.filter { it.categoryId == selectedCat }
         BacklogUiState(
+            isLoading = false,
             categories = categories,
             categoriesById = categories.associateBy { it.id },
             selectedCategoryId = selectedCat,
@@ -52,7 +56,7 @@ class BacklogViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = BacklogUiState()
+        initialValue = BacklogUiState(isLoading = true)
     )
 
     fun selectCategory(categoryId: Long?) {

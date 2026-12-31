@@ -1,8 +1,15 @@
 package com.peekly.app.ui.navigation
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,7 +29,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +62,7 @@ import com.peekly.app.ui.voice.VoiceScheduleSheet
 import com.peekly.app.ui.weekly.WeekScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +74,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
+import kotlin.math.sign
 
 sealed interface DeepLinkAction {
     data object OpenQuickAdd : DeepLinkAction
@@ -163,9 +178,6 @@ fun PeeklyAppRoot(
     onDeepLinkConsumed: () -> Unit = {}
 ) {
     val prefs by viewModel.userPreferences.collectAsStateWithLifecycle()
-    val categories by viewModel.categories.collectAsStateWithLifecycle()
-    val goals by viewModel.goals.collectAsStateWithLifecycle()
-    val editingSubtasks by viewModel.editingSubtasks.collectAsStateWithLifecycle()
 
     if (prefs == null) {
         Box(
@@ -176,13 +188,41 @@ fun PeeklyAppRoot(
         return
     }
 
-    if (prefs?.onboardingCompleted == false) {
-        OnboardingScreen()
-        return
+    val onboardingDone = prefs?.onboardingCompleted == true
+
+    AnimatedContent(
+        targetState = onboardingDone,
+        transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(200)) },
+        label = "root_onboarding_switch"
+    ) { completed ->
+        if (!completed) {
+            OnboardingScreen()
+        } else {
+            PeeklyMainScaffold(
+                viewModel = viewModel,
+                deepLinkAction = deepLinkAction,
+                onDeepLinkConsumed = onDeepLinkConsumed
+            )
+        }
     }
+}
+
+@Composable
+private fun PeeklyMainScaffold(
+    viewModel: MainViewModel,
+    deepLinkAction: DeepLinkAction?,
+    onDeepLinkConsumed: () -> Unit
+) {
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val goals by viewModel.goals.collectAsStateWithLifecycle()
+    val editingSubtasks by viewModel.editingSubtasks.collectAsStateWithLifecycle()
 
     val colors = PeeklyTheme.colors
+    val density = LocalDensity.current
+    val glideOffsetPx = remember(density) { with(density) { 14.dp.toPx() } }
+
     var currentTab by remember { mutableStateOf(PeeklyTab.TODAY) }
+    var visitedTabs by remember { mutableStateOf(setOf(PeeklyTab.TODAY)) }
     var showEditor by remember { mutableStateOf(false) }
     var showVoiceSheet by remember { mutableStateOf(false) }
     var editorItem by remember { mutableStateOf<PlanItem?>(null) }
@@ -190,6 +230,19 @@ fun PeeklyAppRoot(
     var editorDefaultStartTime by remember { mutableStateOf<LocalTime?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // Pre-warm remaining tabs quietly after Frame 1 so first tab tap has zero stutter
+    LaunchedEffect(Unit) {
+        delay(400L)
+        visitedTabs = PeeklyTab.entries.toSet()
+    }
+
+    fun selectTab(tab: PeeklyTab) {
+        if (tab !in visitedTabs) {
+            visitedTabs = visitedTabs + tab
+        }
+        currentTab = tab
+    }
 
     fun openNewItem(defaultDate: LocalDate?, defaultStartTime: LocalTime? = null) {
         editorItem = null
@@ -239,7 +292,7 @@ fun PeeklyAppRoot(
             bottomBar = {
                 PeeklyBottomBar(
                     currentTab = currentTab,
-                    onSelectTab = { currentTab = it }
+                    onSelectTab = ::selectTab
                 )
             }
         ) { _ ->
@@ -248,33 +301,92 @@ fun PeeklyAppRoot(
                     .fillMaxSize()
                     .statusBarsPadding()
             ) {
-                AnimatedContent(
-                    targetState = currentTab,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "tab_content"
-                ) { tab ->
-                    when (tab) {
-                        PeeklyTab.TODAY -> TodayScreen(
-                            onEditItem = ::openEditItem,
-                            onQuickAddToday = { openNewItem(LocalDate.now()) }
+                PeeklyTab.entries.forEach { tab ->
+                    if (tab in visitedTabs) {
+                        val isSelected = tab == currentTab
+                        val alpha by animateFloatAsState(
+                            targetValue = if (isSelected) 1f else 0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = 520f
+                            ),
+                            label = "tab_alpha_${tab.name}"
                         )
-                        PeeklyTab.WEEK -> WeekScreen(
-                            onEditItem = ::openEditItem,
-                            onEmptySlotTap = { date, time -> openNewItem(date, time) },
-                            onShowMessage = { msg ->
-                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                        val targetOffset = if (isSelected) {
+                            0f
+                        } else {
+                            (tab.ordinal - currentTab.ordinal).sign * glideOffsetPx
+                        }
+                        val offsetPx by animateFloatAsState(
+                            targetValue = targetOffset,
+                            animationSpec = spring(
+                                dampingRatio = 0.94f,
+                                stiffness = 460f
+                            ),
+                            label = "tab_offset_${tab.name}"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .zIndex(if (isSelected) 1f else 0f)
+                                .graphicsLayer {
+                                    this.alpha = alpha
+                                    translationX = offsetPx
+                                }
+                                .then(
+                                    if (!isSelected) {
+                                        Modifier
+                                            .clearAndSetSemantics {}
+                                            .pointerInput(Unit) {
+                                                awaitPointerEventScope {
+                                                    while (true) {
+                                                        awaitPointerEvent(PointerEventPass.Initial)
+                                                            .changes.forEach { it.consume() }
+                                                    }
+                                                }
+                                            }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                        ) {
+                            when (tab) {
+                                PeeklyTab.TODAY -> TodayScreen(
+                                    onEditItem = ::openEditItem,
+                                    onQuickAddToday = { openNewItem(LocalDate.now()) }
+                                )
+                                PeeklyTab.WEEK -> WeekScreen(
+                                    onEditItem = ::openEditItem,
+                                    onEmptySlotTap = { date, time -> openNewItem(date, time) },
+                                    onShowMessage = { msg ->
+                                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                                    }
+                                )
+                                PeeklyTab.BACKLOG -> BacklogScreen(
+                                    onEditItem = ::openEditItem,
+                                    onQuickAddBacklog = { openNewItem(null) }
+                                )
+                                PeeklyTab.SETTINGS -> SettingsScreen()
                             }
-                        )
-                        PeeklyTab.BACKLOG -> BacklogScreen(
-                            onEditItem = ::openEditItem,
-                            onQuickAddBacklog = { openNewItem(null) }
-                        )
-                        PeeklyTab.SETTINGS -> SettingsScreen()
+                        }
                     }
                 }
 
-                // Hide floating pill on Week (Backlog tray occupies bottom area) and Settings
-                if (currentTab == PeeklyTab.TODAY || currentTab == PeeklyTab.BACKLOG) {
+                // Smooth spring reveal/hide for floating pill on Today & Backlog
+                AnimatedVisibility(
+                    visible = currentTab == PeeklyTab.TODAY || currentTab == PeeklyTab.BACKLOG,
+                    enter = fadeIn(tween(180)) + scaleIn(
+                        initialScale = 0.88f,
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f)
+                    ),
+                    exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.88f),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .zIndex(2f)
+                        .navigationBarsPadding()
+                        .padding(end = 20.dp, bottom = 78.dp)
+                ) {
                     PeeklyFloatingActionPill(
                         onQuickAdd = {
                             openNewItem(
@@ -283,11 +395,7 @@ fun PeeklyAppRoot(
                         },
                         onVoiceClick = {
                             showVoiceSheet = true
-                        },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .navigationBarsPadding()
-                            .padding(end = 20.dp, bottom = 78.dp)
+                        }
                     )
                 }
             }

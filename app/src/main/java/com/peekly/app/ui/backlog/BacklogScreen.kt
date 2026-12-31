@@ -188,7 +188,7 @@ fun BacklogScreen(
                     }
                 }
             }
-        } else {
+        } else if (!uiState.isLoading) {
             item {
                 PeeklyEmptyState(
                     title = "Inbox is clear.",

@@ -1,9 +1,15 @@
 package com.peekly.app.ui.dashboard
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +66,7 @@ import com.peekly.app.ui.designsystem.PeeklyTheme
 import com.peekly.app.ui.designsystem.PeeklyTimeBlock
 import com.peekly.app.ui.designsystem.PeeklyType
 import com.peekly.app.ui.designsystem.categoryBlockPalette
+import com.peekly.app.ui.designsystem.rememberPeeklyShimmerBrush
 import com.peekly.app.ui.designsystem.tabular
 import java.time.format.DateTimeFormatter
 
@@ -89,7 +96,17 @@ fun TodayScreen(
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
-        LazyColumn(
+        AnimatedContent(
+            targetState = uiState.isLoading,
+            transitionSpec = {
+                fadeIn(tween(240)) togetherWith fadeOut(tween(160))
+            },
+            label = "today_loading_transition"
+        ) { loading ->
+            if (loading) {
+                TodayLoadingSkeleton()
+            } else {
+                LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 20.dp,
@@ -529,7 +546,58 @@ fun TodayScreen(
         }
     }
     }
+            }
+        }
+    }
 }
+
+@Composable
+private fun TodayLoadingSkeleton() {
+    val shimmer = rememberPeeklyShimmerBrush()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .width(190.dp)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(shimmer)
+            )
+            Box(
+                modifier = Modifier
+                    .width(110.dp)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(shimmer)
+            )
+        }
+
+        PeeklyInsetCard {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(66.dp)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(shimmer)
+            )
+        }
+
+        repeat(3) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(72.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(shimmer)
+            )
+        }
+    }
 }
 
 private sealed interface TodayTimelineEntry {

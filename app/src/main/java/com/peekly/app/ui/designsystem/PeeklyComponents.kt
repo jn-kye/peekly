@@ -1,9 +1,15 @@
 package com.peekly.app.ui.designsystem
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -322,6 +328,7 @@ fun PeeklyBottomBar(
     modifier: Modifier = Modifier
 ) {
     val colors = PeeklyTheme.colors
+    val haptics = LocalHapticFeedback.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -341,7 +348,16 @@ fun PeeklyBottomBar(
                 val selected = tab == currentTab
                 val tint by animateColorAsState(
                     targetValue = if (selected) colors.accentBlue else colors.labelTertiary,
+                    animationSpec = tween(durationMillis = 180),
                     label = "tab_tint"
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.08f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = 0.72f,
+                        stiffness = 540f
+                    ),
+                    label = "tab_icon_scale"
                 )
                 Column(
                     modifier = Modifier
@@ -352,7 +368,12 @@ fun PeeklyBottomBar(
                             role = Role.Tab,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
-                        ) { onSelectTab(tab) },
+                        ) {
+                            if (!selected) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(tab)
+                            }
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -360,7 +381,9 @@ fun PeeklyBottomBar(
                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                         contentDescription = tab.label,
                         tint = tint,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier
+                            .size(22.dp)
+                            .scale(iconScale)
                     )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
@@ -375,6 +398,34 @@ fun PeeklyBottomBar(
             }
         }
     }
+}
+
+/**
+ * Calm GPU-friendly shimmer brush used by loading skeletons on cold launch.
+ */
+@Composable
+fun rememberPeeklyShimmerBrush(): Brush {
+    val isDark = PeeklyTheme.colors.isDark
+    val colors = if (isDark) {
+        listOf(Color(0xFF1E2026), Color(0xFF2A2D36), Color(0xFF1E2026))
+    } else {
+        listOf(Color(0xFFE6E8F0), Color(0xFFF4F5FA), Color(0xFFE6E8F0))
+    }
+    val transition = rememberInfiniteTransition(label = "peekly_shimmer")
+    val translate by transition.animateFloat(
+        initialValue = -300f,
+        targetValue = 900f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer_x"
+    )
+    return Brush.linearGradient(
+        colors = colors,
+        start = Offset(translate, 0f),
+        end = Offset(translate + 360f, 180f)
+    )
 }
 
 /**

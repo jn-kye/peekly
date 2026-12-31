@@ -1,5 +1,6 @@
 package com.peekly.app.ui.dashboard
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.peekly.app.data.preferences.UserPreferencesRepository
@@ -27,7 +28,9 @@ import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 
+@Immutable
 data class TodayUiState(
+    val isLoading: Boolean = true,
     val today: LocalDate = LocalDate.now(),
     val selectedDate: LocalDate = LocalDate.now(),
     val weekDays: List<LocalDate> = emptyList(),
@@ -112,6 +115,7 @@ class TodayViewModel @Inject constructor(
         val now = LocalTime.now()
 
         TodayUiState(
+            isLoading = false,
             today = today,
             selectedDate = ctx.selectedDate,
             weekDays = weekDays,
@@ -130,6 +134,7 @@ class TodayViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = TodayUiState(
+            isLoading = true,
             today = today,
             selectedDate = today,
             weekDays = weekDays,

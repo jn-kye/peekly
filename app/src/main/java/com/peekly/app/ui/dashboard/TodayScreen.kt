@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,15 +69,21 @@ import com.peekly.app.ui.designsystem.PeeklyType
 import com.peekly.app.ui.designsystem.categoryBlockPalette
 import com.peekly.app.ui.designsystem.rememberPeeklyShimmerBrush
 import com.peekly.app.ui.designsystem.tabular
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun TodayScreen(
     onEditItem: (PlanItem) -> Unit,
-    onQuickAddToday: () -> Unit,
+    onQuickAddForDate: (LocalDate) -> Unit,
+    onSelectedDateChange: (LocalDate) -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.selectedDate) {
+        onSelectedDateChange(uiState.selectedDate)
+    }
     val colors = PeeklyTheme.colors
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEE, MMM d") }
     val dayLetterFormatter = remember { DateTimeFormatter.ofPattern("EEEEE") }
@@ -447,7 +454,7 @@ fun TodayScreen(
                     title = if (isViewingToday) "All clear today." else "Open day.",
                     subtitle = "Enjoy the breathing room, or add something when you’re ready.",
                     actionLabel = "Add task",
-                    onAction = onQuickAddToday
+                    onAction = { onQuickAddForDate(uiState.selectedDate) }
                 )
             }
         }

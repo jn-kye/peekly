@@ -222,6 +222,7 @@ private fun PeeklyMainScaffold(
     val glideOffsetPx = remember(density) { with(density) { 14.dp.toPx() } }
 
     var currentTab by remember { mutableStateOf(PeeklyTab.TODAY) }
+    var todaySelectedDate by remember { mutableStateOf(LocalDate.now()) }
     var visitedTabs by remember { mutableStateOf(setOf(PeeklyTab.TODAY)) }
     var showEditor by remember { mutableStateOf(false) }
     var showVoiceSheet by remember { mutableStateOf(false) }
@@ -354,7 +355,8 @@ private fun PeeklyMainScaffold(
                             when (tab) {
                                 PeeklyTab.TODAY -> TodayScreen(
                                     onEditItem = ::openEditItem,
-                                    onQuickAddToday = { openNewItem(LocalDate.now()) }
+                                    onQuickAddForDate = { date -> openNewItem(date) },
+                                    onSelectedDateChange = { todaySelectedDate = it }
                                 )
                                 PeeklyTab.WEEK -> WeekScreen(
                                     onEditItem = ::openEditItem,
@@ -390,7 +392,7 @@ private fun PeeklyMainScaffold(
                     PeeklyFloatingActionPill(
                         onQuickAdd = {
                             openNewItem(
-                                if (currentTab == PeeklyTab.BACKLOG) null else LocalDate.now()
+                                if (currentTab == PeeklyTab.BACKLOG) null else todaySelectedDate
                             )
                         },
                         onVoiceClick = {

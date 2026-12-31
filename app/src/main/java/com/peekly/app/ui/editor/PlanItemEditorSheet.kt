@@ -26,6 +26,9 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,8 +66,10 @@ import com.peekly.app.ui.designsystem.PeeklyTheme
 import com.peekly.app.ui.designsystem.PeeklyType
 import com.peekly.app.ui.designsystem.categoryBlockPalette
 import com.peekly.app.ui.designsystem.tabular
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,6 +116,7 @@ fun PlanItemEditorSheet(
         mutableStateOf(initialItem?.recurrenceRule?.frequency)
     }
     var newSubtaskTitle by remember { mutableStateOf("") }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -270,15 +277,17 @@ fun PlanItemEditorSheet(
                     selected = scheduledDate == today.plusDays(1),
                     onClick = { scheduledDate = today.plusDays(1) }
                 )
+                val isCustomDate = scheduledDate != null &&
+                    scheduledDate != today &&
+                    scheduledDate != today.plusDays(1)
                 EditorPill(
-                    label = scheduledDate
-                        ?.takeIf { it != today && it != today.plusDays(1) }
-                        ?.format(dateFormatter) ?: "+1 day",
-                    selected = scheduledDate != null && scheduledDate != today && scheduledDate != today.plusDays(1),
-                    onClick = {
-                        val base = scheduledDate ?: today.plusDays(1)
-                        scheduledDate = base.plusDays(1)
-                    }
+                    label = if (isCustomDate) {
+                        scheduledDate!!.format(dateFormatter)
+                    } else {
+                        "Pick date"
+                    },
+                    selected = isCustomDate,
+                    onClick = { showDatePicker = true }
                 )
             }
 
@@ -535,6 +544,50 @@ fun PlanItemEditorSheet(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+
+    if (showDatePicker) {
+        val initialMillis = (scheduledDate ?: today)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        val pickerColors = DatePickerDefaults.colors(
+            containerColor = colors.surface,
+            selectedDayContainerColor = colors.accentBlue,
+            selectedDayContentColor = if (colors.isDark) Color(0xFF00244D) else Color.White,
+            todayDateBorderColor = colors.accentBlue,
+            todayContentColor = colors.accentBlue
+        )
+
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            colors = pickerColors,
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            scheduledDate = Instant.ofEpochMilli(millis)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("Set date", style = PeeklyType.footnote, color = colors.accentBlue)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel", style = PeeklyType.footnote, color = colors.labelSecondary)
+                }
+            }
+        ) {
+            DatePicker(
+                state = datePickerState,
+                colors = pickerColors
+            )
         }
     }
 }

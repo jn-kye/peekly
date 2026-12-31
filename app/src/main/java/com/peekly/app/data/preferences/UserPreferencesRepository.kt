@@ -37,9 +37,11 @@ data class UserPreferences(
     val morningBriefingEnabled: Boolean = true,
     val morningBriefingHour: Int = 8,
     val morningBriefingMinute: Int = 0,
-    val eveningReviewEnabled: Boolean = true,
+    val eveningReviewEnabled: Boolean = false,
     val eveningReviewHour: Int = 20,
     val eveningReviewMinute: Int = 30,
+    val liveFocusNotificationEnabled: Boolean = false,
+    val openGapSuggestionsEnabled: Boolean = false,
     val hasGeminiApiKey: Boolean = false
 )
 
@@ -61,6 +63,8 @@ class UserPreferencesRepository @Inject constructor(
         val EVENING_REVIEW_ENABLED = booleanPreferencesKey("evening_review_enabled")
         val EVENING_REVIEW_HOUR = intPreferencesKey("evening_review_hour")
         val EVENING_REVIEW_MINUTE = intPreferencesKey("evening_review_minute")
+        val LIVE_FOCUS_ENABLED = booleanPreferencesKey("live_focus_notification_enabled")
+        val OPEN_GAP_ENABLED = booleanPreferencesKey("open_gap_suggestions_enabled")
         val ENCRYPTED_GEMINI_API_KEY = stringPreferencesKey("encrypted_gemini_api_key")
     }
 
@@ -84,9 +88,11 @@ class UserPreferencesRepository @Inject constructor(
             morningBriefingEnabled = prefs[Keys.MORNING_BRIEFING_ENABLED] ?: true,
             morningBriefingHour = prefs[Keys.MORNING_BRIEFING_HOUR] ?: 8,
             morningBriefingMinute = prefs[Keys.MORNING_BRIEFING_MINUTE] ?: 0,
-            eveningReviewEnabled = prefs[Keys.EVENING_REVIEW_ENABLED] ?: true,
+            eveningReviewEnabled = prefs[Keys.EVENING_REVIEW_ENABLED] ?: false,
             eveningReviewHour = prefs[Keys.EVENING_REVIEW_HOUR] ?: 20,
             eveningReviewMinute = prefs[Keys.EVENING_REVIEW_MINUTE] ?: 30,
+            liveFocusNotificationEnabled = prefs[Keys.LIVE_FOCUS_ENABLED] ?: false,
+            openGapSuggestionsEnabled = prefs[Keys.OPEN_GAP_ENABLED] ?: false,
             hasGeminiApiKey = !prefs[Keys.ENCRYPTED_GEMINI_API_KEY].isNullOrBlank()
         )
     }
@@ -149,6 +155,18 @@ class UserPreferencesRepository @Inject constructor(
             prefs[Keys.EVENING_REVIEW_ENABLED] = enabled
             prefs[Keys.EVENING_REVIEW_HOUR] = hour.coerceIn(0, 23)
             prefs[Keys.EVENING_REVIEW_MINUTE] = minute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setLiveFocusNotificationEnabled(enabled: Boolean) {
+        context.peeklyDataStore.edit { prefs ->
+            prefs[Keys.LIVE_FOCUS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setOpenGapSuggestionsEnabled(enabled: Boolean) {
+        context.peeklyDataStore.edit { prefs ->
+            prefs[Keys.OPEN_GAP_ENABLED] = enabled
         }
     }
 

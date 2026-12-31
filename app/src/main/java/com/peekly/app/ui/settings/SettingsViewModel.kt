@@ -151,6 +151,25 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setLiveFocusNotificationEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setLiveFocusNotificationEnabled(enabled)
+            alarmScheduler.scheduleLiveFocusSync(userPreferencesRepository.preferences.first())
+        }
+    }
+
+    fun setOpenGapSuggestionsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setOpenGapSuggestionsEnabled(enabled)
+            alarmScheduler.scheduleOpenGapCheck(userPreferencesRepository.preferences.first())
+        }
+    }
+
+    fun previewMorningBriefing() {
+        alarmScheduler.triggerMorningBriefingPreview()
+        statusMessage.value = "Morning briefing sent"
+    }
+
     fun setThemePreference(theme: ThemePreference) {
         viewModelScope.launch {
             userPreferencesRepository.setThemePreference(theme)

@@ -99,4 +99,36 @@ class ReminderTriggerCalculatorTest {
         )
         assertEquals(12 * 60 * 1_000L, delay)
     }
+
+    @Test
+    fun `findActiveBlock returns exact elapsed and remaining minutes`() {
+        val items = listOf(
+            instance(10, startTime = LocalTime.of(9, 0)),
+            instance(11, startTime = LocalTime.of(14, 0))
+        )
+        val active = ReminderTriggerCalculator.findActiveBlock(
+            instances = items,
+            today = today,
+            now = LocalTime.of(9, 25)
+        )
+        assertEquals(10L, active?.instance?.item?.id)
+        assertEquals(LocalTime.of(10, 0), active?.endTime)
+        assertEquals(60, active?.totalMinutes)
+        assertEquals(25, active?.elapsedMinutes)
+        assertEquals(35, active?.remainingMinutes)
+    }
+
+    @Test
+    fun `findActiveBlock returns null when completed or outside window`() {
+        val items = listOf(
+            instance(10, startTime = LocalTime.of(9, 0), completed = true),
+            instance(11, startTime = LocalTime.of(14, 0))
+        )
+        val active = ReminderTriggerCalculator.findActiveBlock(
+            instances = items,
+            today = today,
+            now = LocalTime.of(9, 25)
+        )
+        assertEquals(null, active)
+    }
 }

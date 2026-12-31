@@ -37,6 +37,8 @@ class PeeklyApplication : Application(), Configuration.Provider {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val prefs = userPreferencesRepository.preferences.first()
             alarmScheduler.scheduleDailyBriefings(prefs)
+            alarmScheduler.scheduleLiveFocusSync(prefs)
+            alarmScheduler.scheduleOpenGapCheck(prefs)
             alarmScheduler.scheduleWidgetMidnightRefresh()
             alarmScheduler.syncUpcomingReminders()
         }

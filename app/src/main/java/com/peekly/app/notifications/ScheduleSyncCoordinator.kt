@@ -23,6 +23,7 @@ class ScheduleSyncCoordinator @Inject constructor(
         scope.launch {
             runCatching { widgetUpdater.updateAll() }
             runCatching { alarmScheduler.syncUpcomingReminders() }
+            runCatching { alarmScheduler.refreshLiveFocusIfEnabled() }
         }
     }
 }

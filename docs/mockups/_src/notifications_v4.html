@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Peekly — Lively Out-of-App Notifications v4</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1560px; height: 880px;
+    background: #DCE8F7;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .stage {
+    width: 1560px; height: 880px;
+    display: flex; align-items: center; justify-content: center; gap: 50px;
+    background: linear-gradient(150deg, #EBF3FF 0%, #D9E8FB 55%, #E5EFFA 100%);
+  }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .caption {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+    color: #243E63;
+  }
+  .phone {
+    width: 392px; height: 800px;
+    border-radius: 48px;
+    background: #141A24;
+    padding: 8px;
+    box-shadow: 0 32px 68px rgba(15,48,104,0.20), 0 8px 20px rgba(15,48,104,0.10), inset 0 0 0 1px rgba(255,255,255,0.15);
+  }
+  .screen {
+    width: 100%; height: 100%;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    display: flex; flex-direction: column;
+    padding: 0 16px 24px;
+  }
+  .lock-light {
+    background: linear-gradient(180deg, #1E70E2 0%, #58ABFF 38%, #B2DAFF 72%, #EAF4FF 100%);
+  }
+  .shade-mid {
+    background: linear-gradient(180deg, #182334 0%, #1F2D42 36%, #182231 100%);
+  }
+  .lock-dark {
+    background: linear-gradient(180deg, #091B3A 0%, #102B57 44%, #0B1931 78%, #070E1A 100%);
+  }
+  .status-bar {
+    height: 36px; padding: 10px 10px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-weight: 600; color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+    position: relative; z-index: 10; flex-shrink: 0;
+  }
+  .camera-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #0D1219;
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  }
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .bg-svg { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+
+  /* Android Lock-Screen Clock */
+  .clock {
+    text-align: center; padding: 34px 0 28px; color: #FFFFFF;
+    position: relative; z-index: 5; font-variant-numeric: tabular-nums;
+  }
+  .clock-big { font-size: 64px; font-weight: 300; letter-spacing: -0.04em; line-height: 1; text-shadow: 0 4px 18px rgba(10,45,100,0.18); }
+  .clock-date { font-size: 15px; font-weight: 600; opacity: 0.94; margin-top: 6px; }
+
+  /* Quick Settings mini tiles for shade */
+  .qs-row {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin: 12px 0 18px; position: relative; z-index: 5;
+  }
+  .qs-tile {
+    height: 50px; border-radius: 14px; padding: 0 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12.5px; font-weight: 600; color: #FFFFFF;
+    background: rgba(255,255,255,0.10);
+  }
+  .qs-tile.on { background: #1D6FE0; }
+
+  /* Notification Card Stack */
+  .notif-stack {
+    display: flex; flex-direction: column; gap: 12px;
+    position: relative; z-index: 5;
+  }
+  .ncard {
+    border-radius: 20px; padding: 14px 15px 13px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .ncard.light {
+    background: rgba(255,255,255,0.95);
+    color: #0E1B2E;
+    box-shadow: 0 12px 28px rgba(10,48,110,0.18), inset 0 0 0 0.5px rgba(255,255,255,0.8);
+  }
+  .ncard.dark {
+    background: #232A36;
+    color: #F4F7FC;
+    box-shadow: 0 12px 26px rgba(0,0,0,0.34), inset 0 0 0 0.5px rgba(255,255,255,0.08);
+  }
+  .ncard.twilight {
+    background: rgba(22,31,48,0.92);
+    color: #F4F7FC;
+    box-shadow: 0 14px 28px rgba(0,0,0,0.36), inset 0 0 0 0.5px rgba(130,180,255,0.14);
+  }
+  .n-head {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600;
+  }
+  .n-head.light { color: #43536B; }
+  .n-head.dark { color: #B4C0D4; }
+  .n-app { font-weight: 700; }
+  .n-time { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 11.5px; }
+  .n-badge-dot {
+    width: 18px; height: 18px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .n-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 20px; }
+  .n-body { font-size: 13px; line-height: 18px; font-weight: 500; }
+  .n-body.light { color: #3D4E66; }
+  .n-body.dark { color: #B9C4D6; }
+
+  /* Progress bar inside focus notification */
+  .n-prog-track { height: 6px; border-radius: 4px; background: #E3ECF8; overflow: hidden; }
+  .n-prog-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #1058C7, #348DFF); }
+
+  /* InboxStyle rows */
+  .n-inbox {
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 8px 10px; border-radius: 12px;
+    background: #F3F6FB;
+  }
+  .ni-row {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 12.5px; font-weight: 600; color: #16263D;
+    font-variant-numeric: tabular-nums;
+  }
+  .ni-tm { color: #43536B; width: 40px; flex-shrink: 0; }
+  .ni-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .n-foot-note { font-size: 12px; font-weight: 600; color: #8A4500; padding-left: 2px; }
+
+  /* 5-segment evening bar */
+  .seg-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .seg { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.16); }
+  .seg.done { background: #5ED487; }
+
+  /* Action row — squircle buttons, ZERO pills! */
+  .n-actions {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 4px;
+    border-top: 0.5px solid rgba(15,48,104,0.08);
+  }
+  .n-actions.dark { border-top-color: rgba(255,255,255,0.09); }
+  .n-act {
+    font-size: 12.5px; font-weight: 700;
+    padding: 7px 11px; border-radius: 9px;
+    text-align: center;
+  }
+  .n-act.primary-l { background: #E3F0FF; color: #004DA3; }
+  .n-act.quiet-l { background: #F0F3F8; color: #2D3E57; }
+  .n-act.primary-d { background: rgba(45,130,250,0.24); color: #8AC8FF; }
+  .n-act.quiet-d { background: rgba(255,255,255,0.08); color: #D4DCEB; }
+
+  /* Compact toast notification */
+  .ncard.compact {
+    padding: 12px 14px; flex-direction: row; align-items: center; gap: 10px;
+  }
+  .ncard-mid { flex: 1; min-width: 0; }
+  .n-compact-t { font-size: 13px; font-weight: 700; color: #F4F7FC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-compact-s { font-size: 11.5px; font-weight: 500; color: #B4C0D4; }
+
+  /* Lock-screen bottom affordance */
+  .lock-bottom {
+    margin-top: auto; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px 8px; position: relative; z-index: 5;
+  }
+  .lb-sq {
+    width: 44px; height: 44px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lb-sq.l { background: rgba(255,255,255,0.72); color: #0B2545; }
+  .lb-sq.d { background: rgba(255,255,255,0.12); color: #FFFFFF; }
+  .home-ind {
+    width: 108px; height: 4px; border-radius: 2px;
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- PHONE 1: MORNING LOCK SCREEN -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen lock-light">
+        <svg class="bg-svg" viewBox="0 0 376 784" preserveAspectRatio="none">
+          <g fill="rgba(255,255,255,0.20)">
+            <ellipse cx="52" cy="192" rx="74" ry="26"/>
+            <ellipse cx="322" cy="248" rx="76" ry="24"/>
+          </g>
+          <path d="M-20 680 Q60 638 148 666 Q246 626 396 672 L396 800 L-20 800 Z" fill="rgba(255,255,255,0.42)"/>
+        </svg>
+
+        <div class="status-bar">
+          <span>09:55</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="clock">
+          <div class="clock-big">09:55</div>
+          <div class="clock-date">Thu, Dec 31</div>
+        </div>
+
+        <div class="notif-stack">
+          <!-- Live Focus Progress Notification -->
+          <div class="ncard light">
+            <div class="n-head light">
+              <svg width="18" height="18" viewBox="0 0 200 200">
+                <defs>
+                  <linearGradient id="ntBg1" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#1464DC"/><stop offset="100%" stop-color="#5DB8FF"/></linearGradient>
+                  <linearGradient id="ntSun1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE484"/><stop offset="100%" stop-color="#FFAA2B"/></linearGradient>
+                  <clipPath id="ntClip1"><circle cx="111" cy="90" r="26"/></clipPath>
+                </defs>
+                <rect width="200" height="200" rx="48" fill="url(#ntBg1)"/>
+                <path d="M58 46 H112 C139 46 158 64 158 90 C158 116 139 134 112 134 H88 V152 C88 160 82 166 74 166 H72 C64 166 58 160 58 152 V46 Z" fill="#FFFFFF"/>
+                <circle cx="111" cy="90" r="26" fill="url(#ntBg1)"/>
+                <g clip-path="url(#ntClip1)"><circle cx="111" cy="100" r="18" fill="url(#ntSun1)"/></g>
+              </svg>
+              <span class="n-app">Peekly</span>
+              <span>· Active block</span>
+              <span class="n-time">Live</span>
+            </div>
+            <div>
+              <div class="n-title">Now · CS 201 Lecture</div>
+              <div class="n-body light">35 min left · ends at 10:30</div>
+            </div>
+            <div class="n-prog-track"><div class="n-prog-fill" style="width:62%;"></div></div>
+            <div class="n-actions">
+              <span class="n-act primary-l">Mark Done</span>
+              <span class="n-act quiet-l">+15m</span>
+            </div>
+          </div>
+
+          <!-- Morning Sky Briefing -->
+          <div class="ncard light">
+            <div class="n-head light">
+              <svg width="18" height="18" viewBox="0 0 200 200">
+                <defs>
+                  <linearGradient id="ntBg2" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#1464DC"/><stop offset="100%" stop-color="#5DB8FF"/></linearGradient>
+                  <linearGradient id="ntSun2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE484"/><stop offset="100%" stop-color="#FFAA2B"/></linearGradient>
+                  <clipPath id="ntClip2"><circle cx="111" cy="90" r="26"/></clipPath>
+                </defs>
+                <rect width="200" height="200" rx="48" fill="url(#ntBg2)"/>
+                <path d="M58 46 H112 C139 46 158 64 158 90 C158 116 139 134 112 134 H88 V152 C88 160 82 166 74 166 H72 C64 166 58 160 58 152 V46 Z" fill="#FFFFFF"/>
+                <circle cx="111" cy="90" r="26" fill="url(#ntBg2)"/>
+                <g clip-path="url(#ntClip2)"><circle cx="111" cy="100" r="18" fill="url(#ntSun2)"/></g>
+              </svg>
+              <span class="n-app">Peekly</span>
+              <span>· Morning briefing</span>
+              <span class="n-time">08:00</span>
+            </div>
+            <div class="n-title">Morning, John — 3 blocks ahead</div>
+            <div class="n-inbox">
+              <div class="ni-row"><span class="ni-tm">09:00</span><span class="ni-dot" style="background:#5856D6;"></span>CS 201 Lecture</div>
+              <div class="ni-row"><span class="ni-tm">14:00</span><span class="ni-dot" style="background:#30B0C7;"></span>Org Sync Meeting</div>
+              <div class="ni-row"><span class="ni-tm">17:30</span><span class="ni-dot" style="background:#34C759;"></span>Evening Run</div>
+            </div>
+            <div class="n-foot-note">1 carried over from yesterday</div>
+            <div class="n-actions">
+              <span class="n-act primary-l">Open Today</span>
+              <span class="n-act quiet-l">Quick Add</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lock-bottom">
+          <div class="lb-sq l"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg></div>
+          <div class="lb-sq l"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+        </div>
+        <div class="home-ind" style="background:rgba(11,37,69,0.28);"></div>
+      </div>
+    </div>
+    <div class="caption">MORNING LOCK SCREEN · BRIEFING &amp; LIVE</div>
+  </div>
+
+  <!-- PHONE 2: NOTIFICATION SHADE (MIDDAY ACTIONABLE NUDGES) -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen shade-mid">
+        <div class="status-bar">
+          <span>13:50</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="qs-row">
+          <div class="qs-tile on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>Wi-Fi</div>
+          <div class="qs-tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>Sound</div>
+        </div>
+
+        <div class="notif-stack">
+          <!-- 10-Min Pre-Event Nudge -->
+          <div class="ncard dark">
+            <div class="n-head dark">
+              <div class="n-badge-dot" style="background:#2A93A8;">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 1.5"/></svg>
+              </div>
+              <span class="n-app" style="color:#EBF2FF;">Peekly</span>
+              <span>· Reminder</span>
+              <span class="n-time">now</span>
+            </div>
+            <div>
+              <div class="n-title">Org Sync Meeting in 10 min</div>
+              <div class="n-body dark">14:00 – 15:00 · Room 304</div>
+            </div>
+            <div class="n-actions dark">
+              <span class="n-act primary-d">Mark Done</span>
+              <span class="n-act quiet-d">Snooze 15m</span>
+              <span class="n-act quiet-d">Push +30m</span>
+            </div>
+          </div>
+
+          <!-- Smart Open-Gap Suggestion -->
+          <div class="ncard dark">
+            <div class="n-head dark">
+              <div class="n-badge-dot" style="background:#247DF2;">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 11h6"/></svg>
+              </div>
+              <span class="n-app" style="color:#EBF2FF;">Peekly</span>
+              <span>· Open gap</span>
+              <span class="n-time">2m ago</span>
+            </div>
+            <div>
+              <div class="n-title">Free hour at 15:00</div>
+              <div class="n-body dark">Slot “Finish Lab 4 Writeup” from your Backlog?</div>
+            </div>
+            <div class="n-actions dark">
+              <span class="n-act primary-d">Slot at 15:00</span>
+              <span class="n-act quiet-d">Not now</span>
+            </div>
+          </div>
+
+          <!-- Compact Feedback Confirmation -->
+          <div class="ncard dark compact">
+            <div class="n-badge-dot" style="width:26px;height:26px;border-radius:9px;background:#1E7F43;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="ncard-mid">
+              <div class="n-compact-t">Slotted for 16:00 · Read Chapter 4</div>
+              <div class="n-compact-s">Peekly · added to Today</div>
+            </div>
+            <span class="n-act quiet-d" style="padding:6px 10px;">Undo</span>
+          </div>
+        </div>
+
+        <div class="home-ind" style="background:rgba(255,255,255,0.28);"></div>
+      </div>
+    </div>
+    <div class="caption">MIDDAY SHADE · ACTIONABLE NUDGES</div>
+  </div>
+
+  <!-- PHONE 3: TWILIGHT EVENING WIND-DOWN -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen lock-dark">
+        <svg class="bg-svg" viewBox="0 0 376 784" preserveAspectRatio="none">
+          <circle cx="308" cy="112" r="56" fill="rgba(100,181,255,0.12)"/>
+        </svg>
+
+        <div class="status-bar">
+          <span>20:30</span><div class="camera-dot"></div>
+          <div class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="0.8"/><rect x="4" y="5" width="2.5" height="6" rx="0.8"/><rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8"/><rect x="12" y="0" width="2.5" height="11" rx="0.8"/></svg>
+            <svg width="20" height="10" viewBox="0 0 22 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="17" height="9" rx="2.5"/><rect x="3" y="3" width="11" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M20 4v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="clock">
+          <div class="clock-big">20:30</div>
+          <div class="clock-date">Thu, Dec 31</div>
+        </div>
+
+        <div class="notif-stack">
+          <!-- Evening Wind-Down -->
+          <div class="ncard twilight">
+            <div class="n-head dark">
+              <svg width="18" height="18" viewBox="0 0 200 200">
+                <defs>
+                  <linearGradient id="ntBg3" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0%" stop-color="#1464DC"/><stop offset="100%" stop-color="#5DB8FF"/></linearGradient>
+                  <linearGradient id="ntSun3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE484"/><stop offset="100%" stop-color="#FFAA2B"/></linearGradient>
+                  <clipPath id="ntClip3"><circle cx="111" cy="90" r="26"/></clipPath>
+                </defs>
+                <rect width="200" height="200" rx="48" fill="url(#ntBg3)"/>
+                <path d="M58 46 H112 C139 46 158 64 158 90 C158 116 139 134 112 134 H88 V152 C88 160 82 166 74 166 H72 C64 166 58 160 58 152 V46 Z" fill="#FFFFFF"/>
+                <circle cx="111" cy="90" r="26" fill="url(#ntBg3)"/>
+                <g clip-path="url(#ntClip3)"><circle cx="111" cy="100" r="18" fill="url(#ntSun3)"/></g>
+              </svg>
+              <span class="n-app" style="color:#EBF2FF;">Peekly</span>
+              <span>· Evening wind-down</span>
+              <span class="n-time">now</span>
+            </div>
+            <div>
+              <div class="n-title">4 of 5 done today, John</div>
+              <div class="n-body dark">Tomorrow starts at 10:00 · 1 task left over.</div>
+            </div>
+            <div class="seg-bar">
+              <div class="seg done"></div>
+              <div class="seg done"></div>
+              <div class="seg done"></div>
+              <div class="seg done"></div>
+              <div class="seg"></div>
+            </div>
+            <div class="n-actions dark">
+              <span class="n-act primary-d">Move to tomorrow</span>
+              <span class="n-act quiet-d">Plan tomorrow</span>
+            </div>
+          </div>
+
+          <!-- Quiet Tomorrow Glance -->
+          <div class="ncard twilight compact">
+            <div class="n-badge-dot" style="width:26px;height:26px;border-radius:9px;background:rgba(124,194,255,0.18);color:#8AC8FF;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+            </div>
+            <div class="ncard-mid">
+              <div class="n-compact-t">Tomorrow · 2 scheduled</div>
+              <div class="n-compact-s">First block at 10:00 · Fri, Jan 1</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lock-bottom">
+          <div class="lb-sq d"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg></div>
+          <div class="lb-sq d"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+        </div>
+        <div class="home-ind" style="background:rgba(255,255,255,0.28);"></div>
+      </div>
+    </div>
+    <div class="caption">TWILIGHT LOCK SCREEN · WIND-DOWN</div>
+  </div>
+</div>
+</body>
+</html>

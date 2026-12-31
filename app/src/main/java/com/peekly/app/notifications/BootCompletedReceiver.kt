@@ -34,6 +34,8 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val prefs = userPreferencesRepository.preferences.first()
                 alarmScheduler.syncUpcomingReminders()
                 alarmScheduler.scheduleDailyBriefings(prefs)
+                alarmScheduler.scheduleLiveFocusSync(prefs)
+                alarmScheduler.scheduleOpenGapCheck(prefs)
                 alarmScheduler.scheduleWidgetMidnightRefresh()
                 widgetUpdater.updateAll()
             } finally {

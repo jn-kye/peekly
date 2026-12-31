@@ -319,7 +319,7 @@ fun SettingsScreen(
                     ) {
                         Column {
                             Text("Morning briefing", style = PeeklyType.subheadline, color = colors.labelPrimary)
-                            Text("08:00", style = PeeklyType.caption, color = colors.labelSecondary)
+                            Text("08:00 \u00B7 Default", style = PeeklyType.caption, color = colors.labelSecondary)
                         }
                         Switch(
                             checked = uiState.preferences.morningBriefingEnabled,
@@ -344,8 +344,60 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
+                            Text("Live active block", style = PeeklyType.subheadline, color = colors.labelPrimary)
+                            Text("Lock-screen block progress", style = PeeklyType.caption, color = colors.labelSecondary)
+                        }
+                        Switch(
+                            checked = uiState.preferences.liveFocusNotificationEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                                viewModel.setLiveFocusNotificationEnabled(enable)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = colors.accentBlue
+                            )
+                        )
+                    }
+                    PeeklyHairlineDivider(modifier = Modifier.padding(start = 16.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Open-gap nudges", style = PeeklyType.subheadline, color = colors.labelPrimary)
+                            Text("Midday backlog suggestions", style = PeeklyType.caption, color = colors.labelSecondary)
+                        }
+                        Switch(
+                            checked = uiState.preferences.openGapSuggestionsEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                                viewModel.setOpenGapSuggestionsEnabled(enable)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = colors.accentBlue
+                            )
+                        )
+                    }
+                    PeeklyHairlineDivider(modifier = Modifier.padding(start = 16.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
                             Text("Evening check-in", style = PeeklyType.subheadline, color = colors.labelPrimary)
-                            Text("20:30", style = PeeklyType.caption, color = colors.labelSecondary)
+                            Text("20:30 \u00B7 Daily wind-down", style = PeeklyType.caption, color = colors.labelSecondary)
                         }
                         Switch(
                             checked = uiState.preferences.eveningReviewEnabled,
@@ -359,6 +411,32 @@ fun SettingsScreen(
                                 checkedThumbColor = Color.White,
                                 checkedTrackColor = colors.accentBlue
                             )
+                        )
+                    }
+                    PeeklyHairlineDivider(modifier = Modifier.padding(start = 16.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                                viewModel.previewMorningBriefing()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Preview morning briefing",
+                            style = PeeklyType.subheadline,
+                            color = colors.accentBlue
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.labelSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

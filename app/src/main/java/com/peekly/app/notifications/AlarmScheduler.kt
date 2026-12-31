@@ -9,6 +9,7 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.peekly.app.data.local.dao.CategoryDao
 import com.peekly.app.data.local.dao.ItemOccurrenceDao
 import com.peekly.app.data.local.dao.PlanItemDao
 import com.peekly.app.data.mapper.toDomain
@@ -34,6 +35,7 @@ import javax.inject.Singleton
 @Singleton
 class AlarmScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val categoryDao: CategoryDao,
     private val planItemDao: PlanItemDao,
     private val itemOccurrenceDao: ItemOccurrenceDao,
     private val recurrenceProjector: RecurrenceProjector,
@@ -50,6 +52,7 @@ class AlarmScheduler @Inject constructor(
         val nonRecurring = planItemDao.observeNonRecurringInRange(today, endDate).first()
         val recurring = planItemDao.observeAllRecurring().first()
         val overrides = itemOccurrenceDao.observeInRange(today, endDate).first()
+        val categoryColors = categoryDao.getAllOnce().associate { it.id to it.colorArgb.toInt() }
 
         val instances = recurrenceProjector.project(
             items = (nonRecurring + recurring).map { it.toDomain() },
@@ -64,10 +67,12 @@ class AlarmScheduler @Inject constructor(
             now = LocalDateTime.now()
         )
 
-        reminders.take(MAX_SCHEDULED_ALARMS).forEach { scheduleReminder(it) }
+        reminders.take(MAX_SCHEDULED_ALARMS).forEach { reminder ->
+            scheduleReminder(reminder, categoryColors[reminder.categoryId] ?: DEFAULT_REMINDER_COLOR)
+        }
     }
 
-    fun scheduleReminder(reminder: PlannedReminder) {
+    fun scheduleReminder(reminder: PlannedReminder, categoryColor: Int = DEFAULT_REMINDER_COLOR) {
         val triggerMillis = reminder.triggerAt
             .atZone(ZoneId.systemDefault())
             .toInstant()
@@ -79,6 +84,9 @@ class AlarmScheduler @Inject constructor(
             putExtra(ReminderReceiver.EXTRA_TIME_LABEL, reminder.eventTimeLabel)
             putExtra(ReminderReceiver.EXTRA_OCCURRENCE_DATE, reminder.occurrenceDate.toString())
             putExtra(ReminderReceiver.EXTRA_IS_RECURRING, reminder.isRecurring)
+            putExtra(ReminderReceiver.EXTRA_OFFSET_MINUTES, reminder.offsetMinutes)
+            putExtra(ReminderReceiver.EXTRA_DURATION_MINUTES, reminder.durationMinutes ?: 0)
+            putExtra(ReminderReceiver.EXTRA_CATEGORY_COLOR, categoryColor)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
@@ -145,6 +153,8 @@ class AlarmScheduler @Inject constructor(
         val wm = WorkManager.getInstance(context)
         wm.cancelUniqueWork(WORK_MORNING_BRIEFING)
         wm.cancelUniqueWork(WORK_EVENING_REVIEW)
+        wm.cancelUniqueWork(WORK_LIVE_FOCUS)
+        wm.cancelUniqueWork(WORK_OPEN_GAP)
         NotificationManagerCompat.from(context).cancelAll()
     }
 
@@ -199,6 +209,69 @@ class AlarmScheduler @Inject constructor(
         )
     }
 
+    fun scheduleLiveFocusSync(prefs: UserPreferences) {
+        val wm = WorkManager.getInstance(context)
+        if (prefs.liveFocusNotificationEnabled) {
+            val request = OneTimeWorkRequestBuilder<LiveFocusWorker>().build()
+            wm.enqueueUniqueWork(WORK_LIVE_FOCUS, ExistingWorkPolicy.REPLACE, request)
+        } else {
+            wm.cancelUniqueWork(WORK_LIVE_FOCUS)
+            NotificationManagerCompat.from(context).cancel(LiveFocusWorker.NOTIFICATION_ID_LIVE_FOCUS)
+        }
+    }
+
+    fun scheduleLiveFocusDelay(delayMinutes: Long) {
+        val request = OneTimeWorkRequestBuilder<LiveFocusWorker>()
+            .setInitialDelay(delayMinutes.coerceAtLeast(1L), TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            WORK_LIVE_FOCUS,
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+    }
+
+    suspend fun refreshLiveFocusIfEnabled() {
+        val prefs = userPreferencesRepository.preferences.first()
+        if (prefs.liveFocusNotificationEnabled) {
+            scheduleLiveFocusSync(prefs)
+        }
+    }
+
+    fun scheduleOpenGapCheck(prefs: UserPreferences) {
+        val wm = WorkManager.getInstance(context)
+        if (prefs.openGapSuggestionsEnabled) {
+            val delayMs = ReminderTriggerCalculator.nextDailyTriggerDelayMillis(
+                targetHour = 11,
+                targetMinute = 30,
+                now = LocalDateTime.now()
+            )
+            val request = OneTimeWorkRequestBuilder<OpenGapWorker>()
+                .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+                .build()
+            wm.enqueueUniqueWork(WORK_OPEN_GAP, ExistingWorkPolicy.REPLACE, request)
+        } else {
+            wm.cancelUniqueWork(WORK_OPEN_GAP)
+            NotificationManagerCompat.from(context).cancel(OpenGapWorker.NOTIFICATION_ID_OPEN_GAP)
+        }
+    }
+
+    fun triggerMorningBriefingPreview() {
+        val request = OneTimeWorkRequestBuilder<DailyBriefingWorker>()
+            .setInputData(
+                Data.Builder()
+                    .putBoolean(DailyBriefingWorker.KEY_IS_MORNING, true)
+                    .putBoolean(DailyBriefingWorker.KEY_IS_PREVIEW, true)
+                    .build()
+            )
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            WORK_MORNING_PREVIEW,
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+    }
+
     private fun setExactOrFallback(triggerMillis: Long, pendingIntent: PendingIntent) {
         try {
             if (alarmManager.canScheduleExactAlarms()) {
@@ -227,8 +300,12 @@ class AlarmScheduler @Inject constructor(
 
     companion object {
         private const val MAX_SCHEDULED_ALARMS = 24
+        private const val DEFAULT_REMINDER_COLOR = 0xFF1464DC.toInt()
         const val WORK_MORNING_BRIEFING = "peekly_morning_briefing"
         const val WORK_EVENING_REVIEW = "peekly_evening_review"
         const val WORK_MIDNIGHT_WIDGET_REFRESH = "peekly_midnight_widget_refresh"
+        const val WORK_LIVE_FOCUS = "peekly_live_focus"
+        const val WORK_OPEN_GAP = "peekly_open_gap"
+        const val WORK_MORNING_PREVIEW = "peekly_morning_preview"
     }
 }
